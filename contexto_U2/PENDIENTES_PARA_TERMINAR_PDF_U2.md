@@ -13,12 +13,12 @@ Antes de ejecutar lo pendiente, confirma lo que **ya está terminado y subido al
 
 | Entregable | Archivo en el repositorio | Estado |
 | :--- | :--- | :--- |
-| **#1 Memoria Técnica (PDF)** | `contexto_U2/entregables/memoria_tecnica_redes1_u2.pdf` (27 págs.: portada + 2 índice + ~19 cuerpo + 3 anexos) | **93% listo** — texto, tablas VLSM/TIA-606, CRC-4, 6 artículos APA 7 con DOI, CLI Cisco IOS, Diagrama Lógico, Mapa de Puertos MDF, Plano U1, datos reales Wireshark y Capturas 1, 2, 3 y 6 (Exp. 5) ya listas. **Faltan 5 pantallazos PNG.** |
+| **#1 Memoria Técnica (PDF)** | `contexto_U2/entregables/memoria_tecnica_redes1_u2.pdf` (27 págs.: portada + 2 índice + ~19 cuerpo + 3 anexos) | **99% listo — SOLO FALTA RECOMPILAR PDF** (las **9/9 capturas PNG** ya están verificadas y los textos LaTeX sincronizados). |
 | **#2 Diagrama Lógico Oficial** | `contexto_U2/entregables/diagrama_logico_red_u2.svg` y `.png` (4000×2560 px) | **100% listo** (y ya incrustado como Figura 1 del PDF). |
 | **#3 Archivo Packet Tracer** | `contexto_U2/policlinico_salud_vida_u2.pkt` (56 nodos, 51 enlaces, auditado 0 hallazgos) | **100% listo**. |
 | **#4 Captura Real Wireshark** | `contexto_U2/entregables/captura_trafico_redes1_u2.pcapng` (12 paquetes reales `arp or icmp` en `en0`) | **100% listo** (y los datos reales de las 12 tramas ya están redactados en la Sección 14 del PDF). |
 | **#5 Presentación + Guion Oral** | `contexto_U2/entregables/presentacion_redes1_u2_policlinico.pdf` (12 diapositivas) + `guion_defensa_oral_u2.md` | **100% listo**. |
-| **#6 Carpeta de Evidencias** | `contexto_U2/evidencias/` | **4/9 listos** (`pt_topologia_completa.png`, `exp1_01_recorrido_pdu.png`, `exp2_02_mac_despues.png`, `exp5_01_ping_lab_triaje_hce.png`). **Faltan 5 PNGs.** |
+| **#6 Carpeta de Evidencias** | `contexto_U2/evidencias/` | **9/9 LISTO (100% verificado)** |
 
 ---
 
@@ -40,12 +40,12 @@ Por lo tanto, **terminar el PDF al 100% consiste únicamente en:**
 | 1 | `pt_topologia_completa.png` | Figura 3 | Sec. 12 — Implementación en simulador | **LISTO (verificado)** |
 | 2 | `exp1_01_recorrido_pdu.png` | Figura 4 | Sec. 13.1 — Experiencia 1 (Intra-VLAN) | **LISTO (verificado: `PC-C01-01` `Fa0/15` ↔ `PC-C02-01` `Fa0/17`)** |
 | 3 | `exp2_02_mac_despues.png` | Figura 5 | Sec. 13.2 — Experiencia 2 (Tabla MAC) | **LISTO (verificado: `Fa0/15` `000d.bd97.b681`, `Fa0/17` `0004.9ae9.2868`)** |
-| 4 | `exp3_01_inundacion_vlan10.png` | Figura 6 | Sec. 13.3 — Experiencia 3 (Flooding) | **PENDIENTE** |
-| 5 | `exp4_01_arp_request_pdu.png` | Figura 7 | Sec. 13.4 — Experiencia 4 (ARP) | **PENDIENTE** |
+| 4 | `exp3_01_inundacion_vlan10.png` | Figura 6 | Sec. 13.3 — Experiencia 3 (Flooding) | **LISTO (verificado: flooding confinado a VLAN 10)** |
+| 5 | `exp4_01_arp_request_pdu.png` | Figura 7 | Sec. 13.4 — Experiencia 4 (ARP) | **LISTO (verificado: `FFFF.FFFF.FFFF`, `0x0806`, `0x0001`)** |
 | 6 | `exp5_01_ping_lab_triaje_hce.png` | Figura 8 | Sec. 13.5 — Experiencia 5 (`ping` inter-VLAN) | **LISTO (ya incrustada)** |
-| 7 | `exp6_01_trama_inbound_r1.png` | Figura 9 | Sec. 13.6 — Experiencia 6 (Trama Ethernet) | **PENDIENTE** |
-| 8 | `exp7_01_error_mascara_fallo.png` | Figura 10 | Sec. 13.7 — Experiencia 7 (Error máscara) | **PENDIENTE** |
-| 9 | `ws_01_ethernet_arp_icmp.png` | Figura 11 | Sec. 14 — Análisis real en Wireshark | **PENDIENTE** |
+| 7 | `exp6_01_trama_inbound_r1.png` | Figura 9 | Sec. 13.6 — Experiencia 6 (Trama Ethernet) | **LISTO (verificado: Ethernet II + IPv4 + ICMP tras `R1`)** |
+| 8 | `exp7_01_error_mascara_fallo.png` | Figura 10 | Sec. 13.7 — Experiencia 7 (Error IP/máscara) | **LISTO (verificado: `192.168.20.23` → 100% loss vs `192.168.10.23` → 0% loss)** |
+| 9 | `ws_01_ethernet_arp_icmp.png` | Figura 11 | Sec. 14 — Análisis real en Wireshark | **LISTO (verificado: 12 paquetes `arp or icmp` + Ethernet II/IPv4/ICMP)** |
 
 ---
 
