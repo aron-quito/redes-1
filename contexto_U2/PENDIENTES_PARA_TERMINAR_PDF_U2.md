@@ -13,12 +13,12 @@ Antes de ejecutar lo pendiente, confirma lo que **ya está terminado y subido al
 
 | Entregable | Archivo en el repositorio | Estado |
 | :--- | :--- | :--- |
-| **#1 Memoria Técnica (PDF)** | `contexto_U2/entregables/memoria_tecnica_redes1_u2.pdf` (27 págs.: portada + 2 índice + ~19 cuerpo + 3 anexos) | **90% listo** — texto, tablas VLSM/TIA-606, CRC-4, 6 artículos APA 7 con DOI, CLI Cisco IOS, Diagrama Lógico, Mapa de Puertos MDF, Plano U1, datos reales Wireshark y Exp. 5 ya incrustados. **Solo faltan 8 pantallazos PNG.** |
+| **#1 Memoria Técnica (PDF)** | `contexto_U2/entregables/memoria_tecnica_redes1_u2.pdf` (27 págs.: portada + 2 índice + ~19 cuerpo + 3 anexos) | **93% listo** — texto, tablas VLSM/TIA-606, CRC-4, 6 artículos APA 7 con DOI, CLI Cisco IOS, Diagrama Lógico, Mapa de Puertos MDF, Plano U1, datos reales Wireshark y Capturas 1, 2, 3 y 6 (Exp. 5) ya listas. **Faltan 5 pantallazos PNG.** |
 | **#2 Diagrama Lógico Oficial** | `contexto_U2/entregables/diagrama_logico_red_u2.svg` y `.png` (4000×2560 px) | **100% listo** (y ya incrustado como Figura 1 del PDF). |
 | **#3 Archivo Packet Tracer** | `contexto_U2/policlinico_salud_vida_u2.pkt` (56 nodos, 51 enlaces, auditado 0 hallazgos) | **100% listo**. |
 | **#4 Captura Real Wireshark** | `contexto_U2/entregables/captura_trafico_redes1_u2.pcapng` (12 paquetes reales `arp or icmp` en `en0`) | **100% listo** (y los datos reales de las 12 tramas ya están redactados en la Sección 14 del PDF). |
 | **#5 Presentación + Guion Oral** | `contexto_U2/entregables/presentacion_redes1_u2_policlinico.pdf` (12 diapositivas) + `guion_defensa_oral_u2.md` | **100% listo**. |
-| **#6 Carpeta de Evidencias** | `contexto_U2/evidencias/` | **1/9 listo** (`exp5_01_ping_lab_triaje_hce.png` ya existe y está incrustada en la Figura 8). **Faltan 8 PNGs.** |
+| **#6 Carpeta de Evidencias** | `contexto_U2/evidencias/` | **4/9 listos** (`pt_topologia_completa.png`, `exp1_01_recorrido_pdu.png`, `exp2_02_mac_despues.png`, `exp5_01_ping_lab_triaje_hce.png`). **Faltan 5 PNGs.** |
 
 ---
 
@@ -37,9 +37,9 @@ Por lo tanto, **terminar el PDF al 100% consiste únicamente en:**
 
 | # | Nombre exacto del archivo en `contexto_U2/evidencias/` | Figura en PDF | Sección | Estado |
 | :-: | :--- | :---: | :--- | :---: |
-| 1 | `pt_topologia_completa.png` | Figura 3 | Sec. 12 — Implementación en simulador | **PENDIENTE** |
-| 2 | `exp1_01_recorrido_pdu.png` | Figura 4 | Sec. 13.1 — Experiencia 1 (Intra-VLAN) | **PENDIENTE** |
-| 3 | `exp2_02_mac_despues.png` | Figura 5 | Sec. 13.2 — Experiencia 2 (Tabla MAC) | **PENDIENTE** |
+| 1 | `pt_topologia_completa.png` | Figura 3 | Sec. 12 — Implementación en simulador | **LISTO (verificado)** |
+| 2 | `exp1_01_recorrido_pdu.png` | Figura 4 | Sec. 13.1 — Experiencia 1 (Intra-VLAN) | **LISTO (verificado: `PC-C01-01` `Fa0/15` ↔ `PC-C02-01` `Fa0/17`)** |
+| 3 | `exp2_02_mac_despues.png` | Figura 5 | Sec. 13.2 — Experiencia 2 (Tabla MAC) | **LISTO (verificado: `Fa0/15` `000d.bd97.b681`, `Fa0/17` `0004.9ae9.2868`)** |
 | 4 | `exp3_01_inundacion_vlan10.png` | Figura 6 | Sec. 13.3 — Experiencia 3 (Flooding) | **PENDIENTE** |
 | 5 | `exp4_01_arp_request_pdu.png` | Figura 7 | Sec. 13.4 — Experiencia 4 (ARP) | **PENDIENTE** |
 | 6 | `exp5_01_ping_lab_triaje_hce.png` | Figura 8 | Sec. 13.5 — Experiencia 5 (`ping` inter-VLAN) | **LISTO (ya incrustada)** |

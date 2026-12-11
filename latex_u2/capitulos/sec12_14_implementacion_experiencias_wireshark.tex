@@ -29,7 +29,7 @@ Para demostrar experimentalmente los mecanismos de Capa~2 y Capa~3 se seleccion�
     \item \textbf{Resultado esperado:} Al verificar mediante operación AND que ambos hosts comparten la subred \texttt{192.168.10.0/26}, la trama ICMP viaja únicamente \texttt{PC-C01-01} $\leftrightarrow$ \texttt{SW-ACC-01} $\leftrightarrow$ \texttt{PC-C02-01} sin subir a \texttt{SW-CORE} ni a \texttt{R1-POLICLINICO}, con \texttt{TTL=128}.
     \item \textbf{Procedimiento:} Se ejecutó un \texttt{ping 192.168.10.15} en modo \textit{Realtime}; luego en modo \textit{Simulation} (filtros \texttt{ICMP} y \texttt{ARP}) se envió un \textit{Simple PDU} entre ambos equipos avanzando con \textit{Capture/Forward} e inspeccionando la pestaña \textit{OSI Model}.
     \item \textbf{Evidencias obtenidas:} Capturas del recorrido local y detalle de encapsulamiento OSI (Figura~\ref{fig:exp1}).
-    \item \textbf{Resultado observado:} Estado PDU \textit{Successful}; conmutación directa entre \texttt{Fa0/15} y \texttt{Fa0/17} en \texttt{SW-ACC-01}, con 0\% de pérdida de paquetes (\texttt{TTL=128}) y sin tráfico hacia el enlace troncal \texttt{Gi0/1}.
+    \item \textbf{Resultado observado:} Estado PDU \textit{Successful}; conmutación directa entre \texttt{Fa0/15} (\texttt{000d.bd97.b681}) y \texttt{Fa0/17} (\texttt{0004.9ae9.2868}) en \texttt{SW-ACC-01}, con 0\% de pérdida de paquetes (\texttt{TTL=128}) y sin tráfico hacia el enlace troncal \texttt{Gi0/1}.
     \item \textbf{Análisis e interpretación:} Se valida que el tráfico horizontal entre consultorios médicos del Ala Norte permanece confinado en el switch de acceso, preservando el ancho de banda del núcleo MDF para tráfico crítico hacia servidores.
 \end{itemize}
 
@@ -44,7 +44,7 @@ Para demostrar experimentalmente los mecanismos de Capa~2 y Capa~3 se seleccion�
     \item \textbf{Resultado esperado:} Inicialmente \texttt{show mac address-table dynamic} no muestra registros en \texttt{Fa0/15} ni \texttt{Fa0/17}; tras generar tráfico ICMP, ambas direcciones MAC aparecen registradas dinámicamente asociadas a VLAN~10 y sus respectivos puertos físicos.
     \item \textbf{Procedimiento:} En CLI de \texttt{SW-ACC-01} se ejecutó \texttt{clear mac address-table dynamic} seguido de \texttt{show mac address-table dynamic} (captura \textit{antes}); desde \texttt{PC-C01-01} se lanzó \texttt{ping 192.168.10.15} y se repitió \texttt{show mac address-table dynamic} (captura \textit{después}).
     \item \textbf{Evidencias obtenidas:} Salidas CLI comparativas antes y después del tráfico (Figura~\ref{fig:exp2}).
-    \item \textbf{Resultado observado:} La tabla pasó de 0~entradas activas en los puertos de prueba a registrar las dos direcciones MAC dinámicas exactas vinculadas a \texttt{VLAN 10 / Fa0/15} y \texttt{VLAN 10 / Fa0/17}.
+    \item \textbf{Resultado observado:} La tabla pasó de 0~entradas activas en los puertos de prueba (solo el enlace troncal \texttt{Gi0/1}) a registrar las dos direcciones MAC dinámicas exactas vinculadas a \texttt{VLAN 10}: \texttt{000d.bd97.b681} en \texttt{Fa0/15} (\texttt{PC-C01-01}) y \texttt{0004.9ae9.2868} en \texttt{Fa0/17} (\texttt{PC-C02-01}).
     \item \textbf{Análisis e interpretación:} El switch construye su tabla inspeccionando siempre la \textbf{MAC de origen} de cada trama entrante. Este aprendizaje dinámico (con temporizador de 300~s) permite reubicar estaciones clínicas en el policlínico sin reconfigurar tablas estáticas.
 \end{itemize}
 
