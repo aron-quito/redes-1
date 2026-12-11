@@ -1,0 +1,172 @@
+% ============================================================================
+% SECCIÓN 18: ANEXOS (NO CUENTAN EN LAS 15-20 PÁGINAS DEL CUERPO PRINCIPAL)
+% ============================================================================
+
+\section{Anexos}
+
+\subsection{Anexo A: Configuraciones CLI Cisco IOS de los Equipos del MDF}
+
+\subsubsection{\texttt{R1-POLICLINICO} (Cisco 2911 --- Router-on-a-Stick IEEE 802.1Q)}
+\begin{lstlisting}
+enable
+configure terminal
+hostname R1-POLICLINICO
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description TRUNK_8021Q_A_SW-CORE_GI0/1
+ no shutdown
+exit
+interface GigabitEthernet0/0.10
+ description GW_VLAN10_AREA_MEDICA
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.192
+exit
+interface GigabitEthernet0/0.20
+ description GW_VLAN20_ADMIN_RECEPCION_FARMACIA
+ encapsulation dot1Q 20
+ ip address 192.168.10.65 255.255.255.224
+exit
+interface GigabitEthernet0/0.30
+ description GW_VLAN30_WLAN_PACIENTES
+ encapsulation dot1Q 30
+ ip address 192.168.10.97 255.255.255.224
+exit
+interface GigabitEthernet0/0.40
+ description GW_VLAN40_RAYOSX_LABORATORIO
+ encapsulation dot1Q 40
+ ip address 192.168.10.129 255.255.255.240
+exit
+interface GigabitEthernet0/0.50
+ description GW_VLAN50_SERVIDORES_MDF
+ encapsulation dot1Q 50
+ ip address 192.168.10.145 255.255.255.240
+exit
+interface GigabitEthernet0/0.99
+ description GW_VLAN99_GESTION_MDF
+ encapsulation dot1Q 99
+ ip address 192.168.10.161 255.255.255.248
+exit
+end
+write memory
+\end{lstlisting}
+
+\subsubsection{\texttt{SW-CORE}, \texttt{SW-ACC-01} y \texttt{SW-ACC-02} (Resumen de Configuración Troncales, VLANs y Hardening)}
+\begin{lstlisting}
+! === SW-CORE (U29 - SVI VLAN 99: 192.168.10.162/29 | GW 192.168.10.161) ===
+hostname SW-CORE
+no ip domain-lookup
+vlan 10,20,30,40,50,99
+interface GigabitEthernet0/1
+ description TRUNK_A_R1-POLICLINICO_GI0/0
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20,30,40,50,99
+interface GigabitEthernet0/2
+ description TRUNK_A_SW-ACC-01_GI0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20,30,99
+interface FastEthernet0/24
+ description TRUNK_A_SW-ACC-02_GI0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20,99
+interface range FastEthernet0/1 - 6
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+interface range FastEthernet0/7 - 9
+ switchport mode access
+ switchport access vlan 50
+ spanning-tree portfast
+interface range FastEthernet0/10 - 23
+ description PUERTO_LIBRE_PP03
+ shutdown
+
+! === SW-ACC-01 (U37 - SVI VLAN 99: 192.168.10.163/29) ===
+! Trunk Gi0/1 allowed 10,20,30,99 | Gi0/2 shutdown
+! Acceso: Fa0/1-7,12-14 -> VLAN 20 | Fa0/8 (AP-01) -> VLAN 30 | Fa0/9-11,15-24 -> VLAN 10
+
+! === SW-ACC-02 (U33 - SVI VLAN 99: 192.168.10.164/29) ===
+! Trunk Gi0/1 allowed 10,20,99 | Gi0/2 shutdown
+! Acceso: Fa0/1-6,14-15 -> VLAN 10 | Fa0/7-13 -> VLAN 20 | Fa0/16-24 (Reservas U1) -> shutdown
+\end{lstlisting}
+
+\subsection{Anexo B: Matriz Completa de los 48 Enlaces de Acceso + 4 Clientes WLAN (Trazabilidad TIA-606)}
+
+\scriptsize
+\begin{longtable}{@{} c l l c c c c @{}}
+\caption{Tabla maestra unitaria de direccionamiento y parcheo (Policlínico ``Salud \& Vida'', Unidad II)} \label{tab:anexo-tabla-completa}\\
+\toprule
+\textbf{\#} & \textbf{Hostname} & \textbf{Ambiente / Dispositivo} & \textbf{Etiqueta TIA-606} & \textbf{Switch / Puerto} & \textbf{VLAN} & \textbf{IPv4 / Prefijo} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Hostname} & \textbf{Ambiente / Dispositivo} & \textbf{Etiqueta TIA-606} & \textbf{Switch / Puerto} & \textbf{VLAN} & \textbf{IPv4 / Prefijo} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+01 & \texttt{PC-ADM-01}   & Recepción (PC 01)       & \texttt{R1-PP1-P01 / ADM-D1}   & \texttt{SW-ACC-01 Fa0/1}  & 20 & \texttt{192.168.10.66/27} \\
+02 & \texttt{PC-ADM-02}   & Recepción (PC 02)       & \texttt{R1-PP1-P02 / ADM-D2}   & \texttt{SW-ACC-01 Fa0/2}  & 20 & \texttt{192.168.10.67/27} \\
+03 & \texttt{PC-CAJ-01}   & Caja Central (PC 01)    & \texttt{R1-PP1-P03 / CAJ-D1}   & \texttt{SW-ACC-01 Fa0/3}  & 20 & \texttt{192.168.10.68/27} \\
+04 & \texttt{PRN-REC-01}  & Admisión (Impresora)    & \texttt{R1-PP1-P04 / REC-PRN}  & \texttt{SW-ACC-01 Fa0/4}  & 20 & \texttt{192.168.10.69/27} \\
+05 & \texttt{VOIP-ADM-01} & Recepción (Tel. IP 01)  & \texttt{R1-PP1-P05 / ADM-VOIP1}& \texttt{SW-ACC-01 Fa0/5}  & 20 & \texttt{192.168.10.70/27} \\
+06 & \texttt{VOIP-CAJ-02} & Caja (Tel. IP 02)       & \texttt{R1-PP1-P06 / CAJ-VOIP2}& \texttt{SW-ACC-01 Fa0/6}  & 20 & \texttt{192.168.10.71/27} \\
+07 & \texttt{TV-ESP-01}   & Sala Espera (Smart TV)  & \texttt{R1-PP1-P07 / ESP-TV}   & \texttt{SW-ACC-01 Fa0/7}  & 20 & \texttt{192.168.10.72/27} \\
+08 & \texttt{AP-01}       & Sala Espera (AP Púb.)   & \texttt{R1-PP1-P08 / AP-01}    & \texttt{SW-ACC-01 Fa0/8}  & 30 & \textit{Puente L2 (Ch 1)} \\
+09 & \texttt{PC-TRI-01}   & Triaje (PC 01)          & \texttt{R1-PP1-P09 / TRI-D1}   & \texttt{SW-ACC-01 Fa0/9}  & 10 & \texttt{192.168.10.10/26} \\
+10 & \texttt{PC-TRI-02}   & Triaje (PC 02)          & \texttt{R1-PP1-P10 / TRI-D2}   & \texttt{SW-ACC-01 Fa0/10} & 10 & \texttt{192.168.10.11/26} \\
+11 & \texttt{VOIP-TRI-01} & Triaje (Tel. IP)        & \texttt{R1-PP1-P11 / TRI-VOIP} & \texttt{SW-ACC-01 Fa0/11} & 10 & \texttt{192.168.10.12/26} \\
+12 & \texttt{PC-FAR-01}   & Farmacia (Terminal 01)  & \texttt{R1-PP1-P12 / FAR-D1}   & \texttt{SW-ACC-01 Fa0/12} & 20 & \texttt{192.168.10.73/27} \\
+13 & \texttt{PC-FAR-02}   & Farmacia (Terminal 02)  & \texttt{R1-PP1-P13 / FAR-D2}   & \texttt{SW-ACC-01 Fa0/13} & 20 & \texttt{192.168.10.74/27} \\
+14 & \texttt{PRN-FAR-01}  & Farmacia (Imp. Tickets) & \texttt{R1-PP1-P14 / FAR-PRN}  & \texttt{SW-ACC-01 Fa0/14} & 20 & \texttt{192.168.10.75/27} \\
+15 & \texttt{PC-C01-01}   & Consultorio 01 (PC)     & \texttt{R1-PP1-P15 / C01-D1}   & \texttt{SW-ACC-01 Fa0/15} & 10 & \texttt{192.168.10.13/26} \\
+16 & \texttt{VOIP-C01-01} & Consultorio 01 (VoIP)   & \texttt{R1-PP1-P16 / C01-VOIP} & \texttt{SW-ACC-01 Fa0/16} & 10 & \texttt{192.168.10.14/26} \\
+17 & \texttt{PC-C02-01}   & Consultorio 02 (PC)     & \texttt{R1-PP1-P17 / C02-D1}   & \texttt{SW-ACC-01 Fa0/17} & 10 & \texttt{192.168.10.15/26} \\
+18 & \texttt{VOIP-C02-01} & Consultorio 02 (VoIP)   & \texttt{R1-PP1-P18 / C02-VOIP} & \texttt{SW-ACC-01 Fa0/18} & 10 & \texttt{192.168.10.16/26} \\
+19 & \texttt{PC-C03-01}   & Consultorio 03 (PC)     & \texttt{R1-PP1-P19 / C03-D1}   & \texttt{SW-ACC-01 Fa0/19} & 10 & \texttt{192.168.10.17/26} \\
+20 & \texttt{VOIP-C03-01} & Consultorio 03 (VoIP)   & \texttt{R1-PP1-P20 / C03-VOIP} & \texttt{SW-ACC-01 Fa0/20} & 10 & \texttt{192.168.10.18/26} \\
+21 & \texttt{PC-C04-01}   & Consultorio 04 (PC)     & \texttt{R1-PP1-P21 / C04-D1}   & \texttt{SW-ACC-01 Fa0/21} & 10 & \texttt{192.168.10.19/26} \\
+22 & \texttt{VOIP-C04-01} & Consultorio 04 (VoIP)   & \texttt{R1-PP1-P22 / C04-VOIP} & \texttt{SW-ACC-01 Fa0/22} & 10 & \texttt{192.168.10.20/26} \\
+23 & \texttt{PC-C05-01}   & Consultorio 05 (PC)     & \texttt{R1-PP1-P23 / C05-D1}   & \texttt{SW-ACC-01 Fa0/23} & 10 & \texttt{192.168.10.21/26} \\
+24 & \texttt{VOIP-C05-01} & Consultorio 05 (VoIP)   & \texttt{R1-PP1-P24 / C05-VOIP} & \texttt{SW-ACC-01 Fa0/24} & 10 & \texttt{192.168.10.22/26} \\
+25 & \texttt{PC-C06-01}   & Consultorio 06 (PC)     & \texttt{R1-PP2-P01 / C06-D1}   & \texttt{SW-ACC-02 Fa0/1}  & 10 & \texttt{192.168.10.23/26} \\
+26 & \texttt{VOIP-C06-01} & Consultorio 06 (VoIP)   & \texttt{R1-PP2-P02 / C06-VOIP} & \texttt{SW-ACC-02 Fa0/2}  & 10 & \texttt{192.168.10.24/26} \\
+27 & \texttt{PC-C07-01}   & Consultorio 07 (PC)     & \texttt{R1-PP2-P03 / C07-D1}   & \texttt{SW-ACC-02 Fa0/3}  & 10 & \texttt{192.168.10.25/26} \\
+28 & \texttt{VOIP-C07-01} & Consultorio 07 (VoIP)   & \texttt{R1-PP2-P04 / C07-VOIP} & \texttt{SW-ACC-02 Fa0/4}  & 10 & \texttt{192.168.10.26/26} \\
+29 & \texttt{PC-C08-01}   & Consultorio 08 (PC)     & \texttt{R1-PP2-P05 / C08-D1}   & \texttt{SW-ACC-02 Fa0/5}  & 10 & \texttt{192.168.10.27/26} \\
+30 & \texttt{VOIP-C08-01} & Consultorio 08 (VoIP)   & \texttt{R1-PP2-P06 / C08-VOIP} & \texttt{SW-ACC-02 Fa0/6}  & 10 & \texttt{192.168.10.28/26} \\
+31 & \texttt{PC-GER-01}   & Administración (PC 01)  & \texttt{R1-PP2-P07 / GER-D1}   & \texttt{SW-ACC-02 Fa0/7}  & 20 & \texttt{192.168.10.76/27} \\
+32 & \texttt{PC-GER-02}   & Administración (PC 02)  & \texttt{R1-PP2-P08 / GER-D2}   & \texttt{SW-ACC-02 Fa0/8}  & 20 & \texttt{192.168.10.77/27} \\
+33 & \texttt{PC-GER-03}   & Administración (PC 03)  & \texttt{R1-PP2-P09 / GER-D3}   & \texttt{SW-ACC-02 Fa0/9}  & 20 & \texttt{192.168.10.78/27} \\
+34 & \texttt{PC-DIR-04}   & Dirección Médica (PC)   & \texttt{R1-PP2-P10 / DIR-D4}   & \texttt{SW-ACC-02 Fa0/10} & 20 & \texttt{192.168.10.79/27} \\
+35 & \texttt{PRN-GER-01}  & Administración (Multif.)& \texttt{R1-PP2-P11 / GER-PRN}  & \texttt{SW-ACC-02 Fa0/11} & 20 & \texttt{192.168.10.80/27} \\
+36 & \texttt{VOIP-GER-01} & Jefatura (Tel. IP)      & \texttt{R1-PP2-P12 / GER-VOIP} & \texttt{SW-ACC-02 Fa0/12} & 20 & \texttt{192.168.10.81/27} \\
+37 & \texttt{AP-04}       & Administración (AP-04)  & \texttt{R1-PP2-P13 / GER-AP04} & \texttt{SW-ACC-02 Fa0/13} & 20 & \textit{Puente L2 (Ch 1)} \\
+38 & \texttt{AP-02}       & Pasillo Oeste (AP-02)   & \texttt{R1-PP2-P14 / PAS-AP02} & \texttt{SW-ACC-02 Fa0/14} & 10 & \textit{Puente L2 (Ch 6)} \\
+39 & \texttt{AP-03}       & Pasillo Este (AP-03)    & \texttt{R1-PP2-P15 / PAS-AP03} & \texttt{SW-ACC-02 Fa0/15} & 10 & \textit{Puente L2 (Ch 11)} \\
+40 & \texttt{PC-RX-01}    & Rayos~X (DICOM 01)      & \texttt{R1-PP3-P01 / RX-DICOM1}& \texttt{SW-CORE Fa0/1}    & 40 & \texttt{192.168.10.130/28} \\
+41 & \texttt{PC-RX-02}    & Rayos~X (DICOM 02)      & \texttt{R1-PP3-P02 / RX-DICOM2}& \texttt{SW-CORE Fa0/2}    & 40 & \texttt{192.168.10.131/28} \\
+42 & \texttt{PRN-RX-01}   & Rayos~X (Imp. Placas)   & \texttt{R1-PP3-P03 / RX-PRN}   & \texttt{SW-CORE Fa0/3}    & 40 & \texttt{192.168.10.132/28} \\
+43 & \texttt{PC-LAB-01}   & Laboratorio (PC 01)     & \texttt{R1-PP3-P04 / LAB-D1}   & \texttt{SW-CORE Fa0/4}    & 40 & \texttt{192.168.10.133/28} \\
+44 & \texttt{PC-LAB-02}   & Laboratorio (PC 02)     & \texttt{R1-PP3-P05 / LAB-D2}   & \texttt{SW-CORE Fa0/5}    & 40 & \texttt{192.168.10.134/28} \\
+45 & \texttt{ANA-LAB-01}  & Laboratorio (Analiz.)   & \texttt{R1-PP3-P06 / LAB-BIOQ} & \texttt{SW-CORE Fa0/6}    & 40 & \texttt{192.168.10.135/28} \\
+46 & \texttt{SRV-HCE}     & Rack MDF (U25--U26)     & \texttt{R1-PP3-P07 / SRV-HCE}  & \texttt{SW-CORE Fa0/7}    & 50 & \texttt{192.168.10.146/28} \\
+47 & \texttt{SRV-PACS}    & Rack MDF (U23--U24)     & \texttt{R1-PP3-P08 / SRV-PACS} & \texttt{SW-CORE Fa0/8}    & 50 & \texttt{192.168.10.147/28} \\
+48 & \texttt{SRV-NAS}     & Rack MDF (U21--U22)     & \texttt{R1-PP3-P09 / SRV-NAS}  & \texttt{SW-CORE Fa0/9}    & 50 & \texttt{192.168.10.148/28} \\
+\midrule
+W1 & \texttt{MOB-PAC-01}  & Espera (Smartphone)     & Inalámbrico (\texttt{AP-01})   & \texttt{Salud\_Pacientes} & 30 & \texttt{192.168.10.100/27} \\
+W2 & \texttt{MOB-PAC-02}  & Espera (Laptop Wi-Fi)   & Inalámbrico (\texttt{AP-01})   & \texttt{Salud\_Pacientes} & 30 & \texttt{192.168.10.101/27} \\
+W3 & \texttt{TAB-MED-01}  & Consultorios (Tablet)   & Inalámbrico (\texttt{AP-02/03})& \texttt{Salud\_Clinica}   & 10 & \texttt{192.168.10.40/26} \\
+W4 & \texttt{LAP-ADM-01}  & Administración (Laptop) & Inalámbrico (\texttt{AP-04})   & \texttt{Salud\_Admin}     & 20 & \texttt{192.168.10.85/27} \\
+\end{longtable}
+\normalsize
+
+\subsection{Anexo C: Evidencia de Auditoría Programática en Vivo y Plano Físico Base (U1)}
+
+La integridad de los 56~dispositivos, 51~enlaces cableados, direcciones IPv4 y puertas de enlace se verificó directamente dentro del motor de Cisco Packet Tracer~9.0.1 mediante el script \texttt{02\_verificar\_topologia\_en\_pt.js}, obteniendo dictamen \textbf{\texttt{[APROBADO 100\%]}} con 0~hallazgos. Asimismo, se incluye el plano físico de referencia de la Unidad~I (Figura~\ref{fig:plano-u1}) para consulta rápida de trazabilidad espacial durante la sustentación.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{plano_red_preview.png}
+    \caption{Plano físico consolidado de la Unidad~I (referencia de trazabilidad espacial: 450~m$^2$, MDF central en Ala Sur, 48~tomas activas + 8~reservas y 4~celdas Wi-Fi~6).}
+    \label{fig:plano-u1}
+\end{figure}

@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Defensa Unidad II — Red LAN Policlínico Salud &amp; Vida S.A.C.</title>
+<style>
+  :root {
+    --navy: #0f2942;
+    --blue: #1e5b94;
+    --cyan: #0891b2;
+    --emerald: #059669;
+    --amber: #d97706;
+    --rose: #dc2626;
+    --purple: #7e22ce;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    background: #0b1320;
+    color: var(--ink);
+  }
+  .deck {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 24px 0 64px;
+  }
+  .slide {
+    width: 1280px;
+    height: 720px;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    page-break-after: always;
+    break-after: page;
+  }
+  .slide.cover {
+    background: linear-gradient(135deg, #0b1f35 0%, #163e67 55%, #0e4c6b 100%);
+    color: #ffffff;
+  }
+  .hdr {
+    height: 74px;
+    background: var(--navy);
+    color: #fff;
+    padding: 0 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 4px solid var(--cyan);
+    flex-shrink: 0;
+  }
+  .hdr-left h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.2px; }
+  .hdr-left .sub { font-size: 12.5px; color: #bae6fd; margin-top: 2px; }
+  .tag {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #e0f2fe;
+  }
+  .body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    padding: 22px 36px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .ftr {
+    height: 34px;
+    background: #e2e8f0;
+    color: #334155;
+    padding: 0 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; flex: 1; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .grid-60-40 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; flex: 1; }
+  .card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card h3 { font-size: 15px; font-weight: 800; color: var(--navy); border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; }
+  .card ul { padding-left: 18px; font-size: 13.5px; line-height: 1.45; color: #1e293b; }
+  .card li { margin-bottom: 5px; }
+  .kpi {
+    background: var(--card);
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    border-top: 5px solid var(--blue);
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .kpi .val { font-size: 30px; font-weight: 900; color: var(--navy); }
+  .kpi .lbl { font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 3px; }
+  .kpi.cyan { border-top-color: var(--cyan); }
+  .kpi.emerald { border-top-color: var(--emerald); }
+  .kpi.amber { border-top-color: var(--amber); }
+  .kpi.purple { border-top-color: var(--purple); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  th {
+    background: var(--navy);
+    color: #fff;
+    padding: 8px 10px;
+    text-align: left;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #1e293b;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; color: #0369a1; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .b-blue { background: #2563eb; }
+  .b-green { background: #15803d; }
+  .b-purple { background: #7e22ce; }
+  .b-red { background: #b91c1c; }
+  .b-cyan { background: #0369a1; }
+  .b-slate { background: #334155; }
+  .b-amber { background: #b45309; }
+  .code-box {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 12px 15px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+  }
+  .hl-green { color: #4ade80; font-weight: 700; }
+  .hl-amber { color: #fbbf24; font-weight: 700; }
+  .hl-cyan { color: #38bdf8; font-weight: 700; }
+  .img-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    overflow: hidden;
+  }
+  .img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .nav-bar {
+    position: fixed;
+    bottom: 14px;
+    right: 20px;
+    background: rgba(15, 23, 42, 0.9);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    z-index: 99;
+  }
+  .nav-bar button {
+    background: #1e5b94;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  @media print {
+    body { background: #fff; }
+    .deck { gap: 0; padding: 0; }
+    .slide { box-shadow: none; margin: 0; }
+    .nav-bar { display: none; }
+    @page { size: 1280px 720px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- SLIDE 01: PORTADA -->
+<section class="slide cover">
+  <div style="padding: 44px 56px; display:flex; flex-direction:column; justify-content:space-between; height:100%;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; align-items:center; gap:18px;">
+        <img src="../latex_u2/images/logo-unjbg.png" alt="Logo UNJBG" style="height:64px; background:#fff; padding:6px 12px; border-radius:8px;">
+        <div>
+          <div style="font-size:16px; font-weight:800; letter-spacing:0.4px;">UNIVERSIDAD NACIONAL JORGE BASADRE GROHMANN</div>
+          <div style="font-size:13px; color:#bae6fd;">Escuela Profesional de Ingeniería en Informática y Sistemas (ESIS)</div>
+        </div>
+      </div>
+      <div class="tag">26-II REDES I-A F2 • UNIDAD II</div>
+    </div>
+
+    <div style="max-width:1040px;">
+      <div style="font-size:14px; font-weight:800; color:#38bdf8; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px;">
+        TRABAJO DE UNIDAD II — CAPA DE ENLACE DE DATOS Y FUNDAMENTOS DE CAPA DE RED
+      </div>
+      <h1 style="font-size:40px; font-weight:900; line-height:1.15; margin-bottom:14px;">
+        Diseño Lógico, Direccionamiento IPv4 (VLSM), Simulación y Validación de la Red LAN
+      </h1>
+      <div style="font-size:21px; font-weight:600; color:#e0f2fe; margin-bottom:24px;">
+        Policlínico de Especialidades Médicas &ldquo;Salud &amp; Vida&rdquo; S.A.C. (Tacna, Perú — 450 m²)
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <span class="badge b-cyan" style="padding:6px 12px; font-size:12.5px;">Router-on-a-Stick 802.1Q</span>
+        <span class="badge b-blue" style="padding:6px 12px; font-size:12.5px;">6 VLANs VLSM (192.168.10.0/24)</span>
+        <span class="badge b-green" style="padding:6px 12px; font-size:12.5px;">56 Nodos en Packet Tracer 9.0.1</span>
+        <span class="badge b-purple" style="padding:6px 12px; font-size:12.5px;">7 Experiencias + Wireshark</span>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:24px; border-top:1px solid rgba(255,255,255,0.22); padding-top:18px;">
+      <div>
+        <div style="font-size:11.5px; text-transform:uppercase; color:#7dd3fc; font-weight:800; margin-bottom:6px;">Equipo Consultor (5 Integrantes)</div>
+        <div style="font-size:13px; line-height:1.55; color:#f1f5f9;">
+          1. Cachicatari Quito Aron Rene (2024-119011) &nbsp;|&nbsp; 2. Banchello Pino Rojas Raul Farid (2024-119009)<br>
+          3. Nina Estuco William Andre (2024-119006) &nbsp;|&nbsp; 4. Mamani Lima Josue Fernando (2025-19055)<br>
+          5. Briceño Pihuaycho Fernando Jesus (2024-119029)
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:11.5px; text-transform:uppercase; color:#7dd3fc; font-weight:800; margin-bottom:6px;">Docente Evaluador</div>
+        <div style="font-size:16px; font-weight:800;">Mg. Reynaldo Alfonte Zapana</div>
+        <div style="font-size:13px; color:#bae6fd; margin-top:4px;">Tacna, Diciembre 2026</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 02: CONTINUIDAD U1 -> U2 -->
+<section class="slide">
+  <div class="hdr">
+    <div class="hdr-left">
+      <h2>Continuidad del Proyecto: Diseño Físico (U1) &harr; Diseño Lógico (U2)</h2>
+      <div class="sub">Trazabilidad 1:1 con la Memoria Técnica Unidad I y modificaciones justificadas</div>
+    </div>
+    <div class="tag">Integrante 1 • 02 / 12</div>
+  </div>
+  <div class="body">
+    <div class="grid-4">
+      <div class="kpi"><div class="val">450 m²</div><div class="lbl">Planta única • MDF Central (Ala Sur)</div></div>
+      <div class="kpi cyan"><div class="val">8</div><div class="lbl">Intermediarios (1 R + 3 SW + 4 APs)</div></div>
+      <div class="kpi emerald"><div class="val">48</div><div class="lbl">Finales (44 cableados + 4 WLAN)</div></div>
+      <div class="kpi purple"><div class="val">56</div><div class="lbl">Nodos totales en Packet Tracer</div></div>
+    </div>
+    <div class="card" style="flex:1;">
+      <h3>Modificaciones Técnicas Justificadas Respecto a la Unidad I</h3>
+      <table>
+        <thead>
+          <tr><th style="width:22%;">Aspecto Auditado</th><th style="width:34%;">Línea Base Unidad I</th><th>Solución Justificada en Unidad II</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Router de Capa 3</strong></td>
+            <td>Rack 42U solo incluía 2 switches L2 + 1 <code>SW-CORE</code> (sin gateway).</td>
+            <td>Se incorpora <strong><code>R1-POLICLINICO</code> (Cisco 2911)</strong> en <code>U40</code> libre, modo <em>Router-on-a-Stick</em> (802.1Q) para 6 VLANs.</td>
+          </tr>
+          <tr>
+            <td><strong>Parcheo <code>PP03</code> Cat 6A</strong></td>
+            <td>9 enlaces blindados (3 Rayos X + 3 Lab + 3 Servidores) sin switch explícito.</td>
+            <td>Parcheados directo a <strong><code>SW-CORE Fa0/1–9</code></strong> (U31 &rarr; U29), reduciendo saltos en tráfico DICOM (50–300 MB).</td>
+          </tr>
+          <tr>
+            <td><strong>Saneamiento TIA-606</strong></td>
+            <td>Duplicidad <code>ADM-D1/D2</code> entre Recepción (<code>PP01</code>) y Admin (<code>PP02</code>).</td>
+            <td>Normalizados a <strong><code>GER-D1..D3</code>, <code>DIR-D4</code>, <code>GER-PRN/VOIP/AP04</code></strong>; trazabilidad exacta en <code>description</code> IOS.</td>
+          </tr>
+          <tr>
+            <td><strong>Modelado en PT 9.0.1</strong></td>
+            <td><code>2960-24TT</code> tiene 2 GbE vs. 4 SFP+ físicos; <code>IP-Phone</code> exige DHCP/CME.</td>
+            <td>3.er trunk en <code>SW-CORE Fa0/24 &harr; SW-ACC-02 Gi0/1</code>; 12 VoIP, Smart TV y Analizador en <code>PC-PT</code> con IP estática.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="ftr"><span>Policlínico &ldquo;Salud &amp; Vida&rdquo; S.A.C. — Redes I (Unidad II)</span><span>Diapositiva 2 de 12</span></div>
+</section>
+
+<!-- SLIDE 03: DIAGRAMA LÓGICO -->
+<section class="slide">
+  <div class="hdr">
+    <div class="hdr-left">
+      <h2>Diagrama Lógico Oficial de la Red (Entregable #2)</h2>
+      <div class="sub">Jerarquía Router-on-a-Stick 802.1Q • 6 VLANs funcionales • 56 nodos con trazabilidad U1</div>
+    </div>
+    <div class="tag">Integrante 1 • 03 / 12</div>
+  </div>
+  <div class="body" style="padding:10px 24px;">
+    <div class="img-wrap" style="height:590px; flex:none; padding:6px;">
+      <img src="../contexto_U2/entregables/diagrama_logico_red_u2.png" alt="Diagrama lógico oficial">
+    </div>
+  </div>
+  <div class="ftr"><span>Entregable #2 — Correspondencia estricta con Rack 42U y Plano Físico Etapa 4</span><span>Diapositiva 3 de 12</span></div>
+</section>
+
+<!-- SLIDE 04: DISTRIBUCIÓN DE SWITCHES Y PUERTOS -->
+<section class="slide">
+  <div class="hdr">
+    <div class="hdr-left">
+      <h2>Distribución de Switches, Puertos MDF y Endurecimiento (Hardening)</h2>
+      <div class="sub">Mapa 1:1 de puertos por switch, poda estricta de troncales 802.1Q y gestión en VLAN 99</div>
+    </div>
+    <div class="tag">Integrante 1 / 3 • 04 / 12</div>
+  </div>
+  <div class="body" style="padding:14px 36px 12px; gap:10px;">
+    <div class="img-wrap" style="height:392px; flex:none; padding:6px;">
+      <img src="../latex_u2/images/pt_detalle_mdf_puertos.png" alt="Mapa de puertos MDF">
+    </div>
+    <div class="grid-3">
+      <div class="card" style="padding:11px 14px; gap:5px;">
+        <h3 style="font-size:14px;">Poda Estricta de Trunks</h3>
+        <ul style="font-size:12.5px; line-height:1.38;">
+          <li><code>SW-CORE Gi0/1 &harr; R1</code>: VLANs <strong>10,20,30,40,50,99</strong>.</li>
+          <li><code>SW-CORE Gi0/2 &harr; SW1</code>: solo <strong>10,20,30,99</strong>.</li>
+          <li><code>SW-CORE Fa0/24 &harr; SW2</code>: solo <strong>10,20,99</strong>.</li>
+        </ul>
+      </div>
+      <div class="card" style="padding:11px 14px; gap:5px;">
+        <h3 style="font-size:14px;">Reservas Físicas U1 (Shutdown)</h3>
+        <ul style="font-size:12.5px; line-height:1.38;">
+          <li><code>SW-ACC-02 Fa0/16–24</code>: 8 reservas U1 + 1 libre en <strong><code>shutdown</code></strong>.</li>
+          <li><code>SW-CORE Fa0/10–23</code> y <code>Gi0/2</code> en acceso: apagados.</li>
+          <li><code>spanning-tree portfast</code> en 48 puertos de acceso.</li>
+        </ul>
+      </div>
+      <div class="card" style="padding:11px 14px; gap:5px;">
+        <h3 style="font-size:14px;">Gestión y Operación</h3>
+        <ul style="font-size:12.5px; line-height:1.38;">
+          <li>SVIs en <strong>VLAN 99</strong> (<code>.162</code>, <code>.163</code>, <code>.164/29</code>).</li>
+          <li><code>no ip domain-lookup</code> en los 4 equipos IOS.</li>
+          <li>Canales Wi-Fi no solapados: <strong>1, 6, 11, 1</strong>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="ftr"><span>Policlínico &ldquo;Salud &amp; Vida&rdquo; S.A.C. — Correspondencia Rack 42U</span><span>Diapositiva 4 de 12</span></div>
+</section>
+
+<!-- SLIDE 05: ESQUEMA IPV4 Y VLSM -->
+<section class="slide">
+  <div class="hdr">
+    <div class="hdr-left">
+      <h2>Esquema de Direccionamiento IPv4 y Subneteo VLSM</h2>
+      <div class="sub">Bloque privado RFC 1918: 192.168.10.0/24 • IPv4 Estática • 65.6% utilizado (88 IPs libres)</div>
+    </div>
+    <div class="tag">Integrante 4 • 05 / 12</div>
+  </div>
+  <div class="body">
+    <table>
+      <thead>
+        <tr>
+          <th>VLAN</th><th>Área Funcional</th><th>Prefijo / Máscara</th><th>Dirección de Red</th>
+          <th>Gateway (R1)</th><th>Rango Útil</th><th>Broadcast</th><th>Útiles</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="badge b-blue">10</span></td><td><strong>Área Médica</strong> (C01–C08, Triaje, AP-02/03)</td><td class="mono">/26 (.192)</td><td class="mono">192.168.10.0</td><td class="mono">.1</td><td class="mono">.1 – .62</td><td class="mono">.63</td><td><strong>62</strong></td></tr>
+        <tr><td><span class="badge b-green">20</span></td><td><strong>Admisión, Caja, Farmacia, Admin, TV, AP-04</strong></td><td class="mono">/27 (.224)</td><td class="mono">192.168.10.64</td><td class="mono">.65</td><td class="mono">.65 – .94</td><td class="mono">.95</td><td><strong>30</strong></td></tr>
+        <tr><td><span class="badge b-purple">30</span></td><td><strong>WLAN Pacientes</strong> (Espera: AP-01 + móviles)</td><td class="mono">/27 (.224)</td><td class="mono">192.168.10.96</td><td class="mono">.97</td><td class="mono">.97 – .126</td><td class="mono">.127</td><td><strong>30</strong></td></tr>
+        <tr><td><span class="badge b-red">40</span></td><td><strong>Diagnóstico Crítico</strong> (Rayos X y Laboratorio)</td><td class="mono">/28 (.240)</td><td class="mono">192.168.10.128</td><td class="mono">.129</td><td class="mono">.129 – .142</td><td class="mono">.143</td><td><strong>14</strong></td></tr>
+        <tr><td><span class="badge b-cyan">50</span></td><td><strong>Servidores MDF</strong> (SRV-HCE, PACS, NAS)</td><td class="mono">/28 (.240)</td><td class="mono">192.168.10.144</td><td class="mono">.145</td><td class="mono">.145 – .158</td><td class="mono">.159</td><td><strong>14</strong></td></tr>
+        <tr><td><span class="badge b-slate">99</span></td><td><strong>Gestión de Switches</strong> (SVIs Core/Acc)</td><td class="mono">/29 (.248)</td><td class="mono">192.168.10.160</td><td class="mono">.161</td><td class="mono">.161 – .166</td><td class="mono">.167</td><td><strong>6</strong></td></tr>
+      </tbody>
+    </table>
+    <div class="grid-3" style="margin-top:4px;">
+      <div class="card">
+        <h3>Eficiencia VLSM (Okoh et al., 2024)</h3>
+        <ul>
+          <li><strong>168 direcciones asignadas</strong> sin solapamientos.</li>
+          <li><strong>88 IPs libres</strong> (<code>.168–.255</code>, 34.4%) para expansión.</li>
+          <li>Ajuste exacto por demanda clínica y Wi-Fi.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Regla de Pertenencia a Red</h3>
+        <ul>
+          <li>Operación lógica: <strong><code>IP AND Máscara</code></strong>.</li>
+          <li>Misma red &rarr; conmutación directa en Capa 2.</li>
+          <li>Distinta red &rarr; envío a MAC del <strong>Default Gateway</strong>.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>¿Por qué IPv4 Estática?</h3>
+        <ul>
+          <li>Trazabilidad 1:1 en tabla maestra y auditoría clínica.</li>
+          <li>Reproducibilidad exacta en pruebas ARP/ICMP.</li>
+          <li>Servidores e impresoras con dirección inmutable.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="ftr"><span>VLSM validado matemáticamente: 64 + 32 + 32 + 16 + 16 + 8 = 168 direcciones</span><span>Diapositiva 5 de 12</span></div>
+</section>
+
+<!-- SLIDE 06: CAPA DE ENLACE Y CRC-32 -->
+<section class="slide">
+  <div class="hdr">
+    <div class="hdr-left">
+      <h2>Capa de Enlace de Datos: Trama Ethernet II, MAC y Detección CRC/FCS</h2>
+      <div class="sub">Aplicación real al flujo radiológico Rayos X (PC-RX-01) &rarr; Servidor PACS (SRV-PACS)</div>
+    </div>
+    <div class="tag">Integrante 2 • 06 / 12</div>
+  </div>
+  <div class="body">
+    <div class="card">
+      <h3>Estructura de Trama Ethernet II (IEEE 802.3 + Etiqueta 802.1Q en Trunks)</h3>
+      <div style="display:grid; grid-template-columns:1.1fr 1.3fr 1.3fr 1.1fr 0.9fr 2.1fr 0.9fr; gap:6px; text-align:center; margin-top:4px;">
+        <div style="background:#475569; color:#fff; padding:10px 4px; border-radius:6px; font-size:11.5px;"><strong>Preámbulo+SFD</strong><br>7 B + 1 B</div>
+        <div style="background:#1d4ed8; color:#fff; padding:10px 4px; border-radius:6px; font-size:11.5px;"><strong>MAC Destino</strong><br>6 B (48 bits)</div>
+        <div style="background:#0369a1; color:#fff; padding:10px 4px; border-radius:6px; font-size:11.5px;"><strong>MAC Origen</strong><br>6 B (48 bits)</div>
+        <div style="background:#d97706; color:#fff; padding:10px 4px; border-radius:6px; font-size:11.5px;"><strong>Tag 802.1Q*</strong><br>4 B (0x8100+VID)</div>
+        <div style="background:#7e22ce; color:#fff; padding:10px 4px; border-radius:6px; font-size:11.5px;"><strong>EtherType</strong><br>0x0800 / 0x0806</div>
+        <div style="background:#0f766e; color:#fff; padding:10px 4px; border-radius:6px; font-size:11.5px;"><strong>Datos / Paquete IPv4 o ARP</strong><br>46 – 1500 Bytes</div>
+        <div style="background:#b91c1c; color:#fff; padding:10px 4px; border-radius:6px; font-size:11.5px;"><strong>FCS (CRC-32)</strong><br>4 Bytes</div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Comunicación MAC y Acceso al Medio</h3>
+        <ul>
+          <li><strong>Unicast:</strong> Consultas HCE, envíos DICOM, ICMP y ARP Reply.</li>
+          <li><strong>Broadcast (<code>FF:FF:FF:FF:FF:FF</code>):</strong> ARP Request confinado a su VLAN.</li>
+          <li><strong>Multicast:</strong> BPDUs de STP (<code>01:80:C2:00:00:00</code>) en enlaces troncales.</li>
+          <li><strong>Cableado Full-Duplex:</strong> Tx/Rx independientes (colisión = 0; sin CSMA/CD).</li>
+          <li><strong>WLAN (4 APs):</strong> Medio compartido half-duplex regulado por <strong>CSMA/CA</strong>.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Complemento Matemático CRC/FCS (División Módulo 2 / XOR)</h3>
+        <div class="code-box"><span class="hl-cyan">Datos (D):</span> 1101011011   |   <span class="hl-cyan">Generador G(x)=x^4+x+1:</span> 10011 (r=4)
+1) Emisor (PC-RX-01): 1101011011<span class="hl-amber">0000</span> XOR 10011 =&gt; <span class="hl-green">FCS = 1110</span>
+   Trama transmitida T = 1101011011<span class="hl-green">1110</span>
+2) Receptor (SRV-PACS) sin error: Residuo = <span class="hl-green">0000 (ACEPTA)</span>
+3) Error EMI Rayos X (5.º bit invertido: 1101<span class="hl-amber">1</span>110111110):
+   Residuo = <span class="hl-amber">1010 != 0000 (DESCARTA EN CAPA 2 -&gt; TCP RETRANSMITE)</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="ftr"><span>*La etiqueta 802.1Q solo existe en los 3 enlaces troncales; en puertos de acceso las tramas viajan sin etiqueta.</span><span>Diapositiva 6 de 12</span></div>
+</section>
+
+<!-- SLIDE 07: SWITCHES, TABLAS MAC Y DOMINIOS -->
+<section class="slide">
+  <div class="hdr">
+    <div class="hdr-left">
+      <h2>Operación de Switches, Tablas MAC y Dominios de Red</h2>
+      <div class="sub">Aprendizaje dinámico, inundación selectiva por VLAN y cuantificación exacta de dominios</div>
+    </div>
+    <div class="tag">Integrante 3 • 07 / 12</div>
+  </div>
+  <div class="body">
+    <div class="grid-3">
+      <div class="kpi amber"><div class="val">51</div><div class="lbl">Dominios de Colisión Cableados<br>(44 finales + 4 APs + 3 trunks Full-Duplex)</div></div>
+      <div class="kpi purple"><div class="val">4</div><div class="lbl">Celdas de Contención WLAN<br>(AP-01..AP-04 en CSMA/CA, Ch 1/6/11/1)</div></div>
+      <div class="kpi"><div class="val">6</div><div class="lbl">Dominios de Broadcast<br>(6 VLANs delimitadas por R1-POLICLINICO)</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Ciclo de Conmutación en <code>SW-ACC-01</code> (Exp. 2 y 3)</h3>
+        <ul>
+          <li><strong>1. Aprendizaje:</strong> Examina siempre la <strong>MAC origen</strong> y la asocia a <code>(VLAN, Puerto)</code> en tabla CAM (<em>aging</em> 300 s).</li>
+          <li><strong>2. Inundación (<em>Flooding</em>):</strong> Ante MAC destino desconocida o broadcast, replica solo a puertos de la <strong>misma VLAN</strong> (nunca por el puerto de ingreso).</li>
+          <li><strong>3. Filtrado y Reenvío:</strong> Aprendida la respuesta de <code>PC-C02-01</code> (<code>Fa0/17</code>), el segundo PDU viaja directo <code>Fa0/15 &rarr; Fa0/17</code>.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Impacto Cuantitativo de la Segmentación VLAN</h3>
+        <table>
+          <thead><tr><th>Zona del Policlínico</th><th>Red Plana</th><th>Con 6 VLANs</th><th>Reducción Broadcast</th></tr></thead>
+          <tbody>
+            <tr><td>Servidores MDF (VLAN 50)</td><td>48 puertos</td><td><strong>3 puertos</strong></td><td><strong style="color:#059669;">&minus;93.7%</strong></td></tr>
+            <tr><td>Rayos X / Lab (VLAN 40)</td><td>48 puertos</td><td><strong>6 puertos</strong></td><td><strong style="color:#059669;">&minus;87.5%</strong></td></tr>
+            <tr><td>Admisión / Admin (VLAN 20)</td><td>48 puertos</td><td><strong>17 puertos</strong></td><td><strong style="color:#059669;">&minus;64.6%</strong></td></tr>
+            <tr><td>Área Médica (VLAN 10)</td><td>48 puertos</td><td><strong>21 puertos</strong></td><td><strong style="color:#059669;">&minus;56.3%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="ftr"><span>Respaldo científico: reducción de congestión de difusión en VLANs (Alaiat, 2024; Alhidayah et al., 2026)</span><span>Diapositiva 7 de 12</span></div>
+</section>
+
+<!-- SLIDE 08: COMUNICACION ETHERNET, ARP E ICMP -->
+<section class="slide">
+  <div class="hdr">
+    <div class="hdr-left">
+      <h2>Comunicación entre Dispositivos: Ethernet, ARP, ICMP y Router-on-a-Stick</h2>
+      <div class="sub">Cómo interactúan Capa 2 y Capa 3 en una comunicación intra-VLAN frente a una inter-VLAN</div>
+    </div>
+    <div class="tag">Integrante 4 • 08 / 12</div>
+  </div>
+  <div class="body">
+    <div class="grid-2">
+      <div class="card">
+        <h3>Protocolo ARP (Exp. 4 — VLAN 20)</h3>
+        <ul>
+          <li><code>PC-ADM-01</code> (<code>.66</code>) necesita enviar a <code>PC-CAJ-01</code> (<code>.68</code>) y su tabla ARP está vacía (<code>arp -d</code>).</li>
+          <li><strong>ARP Request:</strong> Broadcast <code>FFFF.FFFF.FFFF</code>, EtherType <code>0x0806</code>, <code>Opcode=1</code> — confinado solo a VLAN 20.</li>
+          <li><strong>ARP Reply:</strong> Unicast desde <code>PC-CAJ-01</code>, <code>Opcode=2</code> — guarda <code>192.168.10.68 &harr; MAC</code> en <code>arp -a</code>.</li>
+          <li><em>Nota de seguridad:</em> ARP es <em>stateless</em> (Galal et al., 2022) &rarr; se recomienda DAI en fase de endurecimiento.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Enrutamiento Inter-VLAN y Reescritura de MAC (Exp. 5 y 6)</h3>
+        <div class="code-box"><span class="hl-cyan">Flujo: PC-RX-01 (192.168.10.130, V40) -&gt; SRV-PACS (192.168.10.147, V50)</span>
+
+1) Tramo VLAN 40 (PC-RX-01 -&gt; SW-CORE -&gt; R1 Gi0/0.40):
+   IP:  <span class="hl-green">192.168.10.130 -&gt; 192.168.10.147</span>  |  TTL = 128
+   MAC: <span class="hl-amber">MAC(PC-RX-01)  -&gt; MAC(R1 Gi0/0)</span>   |  802.1Q VID=40
+
+2) En R1-POLICLINICO: desencapsula, enruta, decrementa <span class="hl-amber">TTL 128-&gt;127</span>
+
+3) Tramo VLAN 50 (R1 Gi0/0.50 -&gt; SW-CORE -&gt; SRV-PACS):
+   IP:  <span class="hl-green">192.168.10.130 -&gt; 192.168.10.147</span>  |  (NO CAMBIAN)
+   MAC: <span class="hl-amber">MAC(R1 Gi0/0)  -&gt; MAC(SRV-PACS)</span>   |  802.1Q VID=50</div>
+      </div>
+    </div>
+  </div>
+  <div class="ftr"><span>MAC = alcance salto a salto (Capa 2) | IPv4 = alcance extremo a extremo (Capa 3)</span><span>Diapositiva 8 de 12</span></div>
+</section>
+
+<!-- SLIDE 09: IMPLEMENTACIÓN PT Y EXPERIENCIAS 1-5 -->
+<section class="slide">
+  <div class="hdr">
+    <div class="hdr-left">
+      <h2>Simulación en Packet Tracer 9.0.1 y Resultados (Experiencias 1 a 5)</h2>
+      <div class="sub">Auditoría programática 100% aprobada y conectividad validada entre áreas clínicas y servidores</div>
+    </div>
+    <div class="tag">Integrante 5 • 09 / 12</div>
+  </div>
+  <div class="body">
+    <div class="grid-60-40">
+      <div class="card">
+        <h3>Resumen de Validación — Experiencias 1 a 5</h3>
+        <table>
+          <thead><tr><th>Exp.</th><th>Escenario</th><th>Resultado Validado</th></tr></thead>
+          <tbody>
+            <tr><td><strong>E1</strong></td><td><code>PC-C01-01 &harr; PC-C02-01</code> (V10)</td><td>Conmutación directa en <code>SW-ACC-01</code>, sin salto a R1 (<code>TTL=128</code>).</td></tr>
+            <tr><td><strong>E2</strong></td><td>Tabla MAC en <code>SW-ACC-01</code></td><td>0 entradas &rarr; aprendizaje dinámico en <code>Fa0/15</code> y <code>Fa0/17</code> (V10).</td></tr>
+            <tr><td><strong>E3</strong></td><td>Unicast destino desconocido</td><td>Flooding confinado solo a V10; 2.º PDU con reenvío selectivo.</td></tr>
+            <tr><td><strong>E4</strong></td><td>ARP en <code>PC-ADM-01 &rarr; PC-CAJ-01</code></td><td>Request Broadcast (<code>0x0806</code>) + Reply Unicast + caché <code>arp -a</code>.</td></tr>
+            <tr><td><strong>E5</strong></td><td><code>ping</code> inter-VLAN (Lab &rarr; Triaje/HCE)</td><td><strong>Reply <code>&lt;1ms</code>, <code>TTL=127</code></strong> vía <code>192.168.10.129</code> (<code>R1</code>).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Evidencia Real de Validación (Exp. 5)</h3>
+        <div class="img-wrap" style="padding:4px; background:#000;">
+          <img src="../contexto_U2/evidencias/exp5_01_ping_lab_triaje_hce.png" alt="Ping inter-VLAN real">
+        </div>
+        <div style="font-size:12px; color:#334155;">
+          <strong>Auditoría en vivo PT 9.0.1:</strong> 56/56 nodos, 51/51 enlaces cableados, 0 hallazgos en IPs/Gateways.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ftr"><span>Archivo entregable: policlinico_salud_vida_u2.pkt • Listo para demostración en vivo</span><span>Diapositiva 9 de 12</span></div>
+</section>
+
+<!-- SLIDE 10: EXPERIENCIAS 6 Y 7 (DIAGNÓSTICO Y SOLUCIONES) -->
+<section class="slide">
+  <div class="hdr">
+    <div class="hdr-left">
+      <h2>Diagnóstico de Problemas y Soluciones Implementadas (Exp. 6 y 7)</h2>
+      <div class="sub">Incidencias reales detectadas durante la implementación y prueba controlada de falla VLSM</div>
+    </div>
+    <div class="tag">Integrante 5 • 10 / 12</div>
+  </div>
+  <div class="body">
+    <div class="grid-2">
+      <div class="card">
+        <h3>Exp. 7 — Error Controlado de Máscara en <code>PC-C06-01</code></h3>
+        <div class="code-box"><span class="hl-cyan">Configuración correcta (VLAN 10):</span> 192.168.10.23 /26 (255.255.255.192)
+<span class="hl-amber">Error inducido:</span>                 192.168.10.23 /28 (255.255.255.240)
+
+Cálculo AND erróneo: red 192.168.10.16/28 (rango .17 - .30)
+-&gt; Gateway (.1) y SRV-HCE (.146): <span class="hl-amber">100% pérdida (aislado)</span>
+-&gt; PC-C07-01 (.25): <span class="hl-green">responde (fallo parcial engañoso)</span>
+
+Diagnóstico: ipconfig vs. Tabla VLSM -&gt; Restaurar /26 -&gt; <span class="hl-green">0% pérdida</span></div>
+      </div>
+      <div class="card">
+        <h3>Incidencias Reales Resueltas en el Proyecto</h3>
+        <ul>
+          <li><strong>1. Asociación Wi-Fi cruzada:</strong> Los 4 APs con SSID <code>Default</code> enlazaron a los 4 clientes en <code>AP-03</code> (VLAN 10). <em>Solución:</em> SSIDs diferenciados (<code>Salud_Pacientes</code>, <code>Salud_Clinica</code>, <code>Salud_Admin</code>) y canales 1/6/11/1.</li>
+          <li><strong>2. Trunks sin poda y TIA-606 duplicados:</strong> Se podó <code>allowed vlan</code> por trunk en <code>SW-CORE</code> y se saneó <code>PP02</code> a <code>GER-*</code>/<code>DIR-*</code>.</li>
+          <li><strong>3. Exp. 6 (Trama Ethernet):</strong> Se verificó reescritura de MAC en <code>R1</code> y se complementó el FCS simbólico (<code>0x00000000</code>) con cálculo CRC módulo 2.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="ftr"><span>Metodología sistemática de troubleshooting: capa física &rarr; ipconfig &rarr; ARP &rarr; Gateway &rarr; ping/tracert</span><span>Diapositiva 10 de 12</span></div>
+</section>
+
+<!-- SLIDE 11: ANÁLISIS DE TRÁFICO EN WIRESHARK -->
+<section class="slide">
+  <div class="hdr">
+    <div class="hdr-left">
+      <h2>Análisis Complementario de Tráfico Real en Wireshark (Entregable #4)</h2>
+      <div class="sub">Captura real en red local (captura_trafico_redes1_u2.pcapng) • Filtro: arp or icmp</div>
+    </div>
+    <div class="tag">Integrante 5 • 11 / 12</div>
+  </div>
+  <div class="body">
+    <div class="grid-2">
+      <div class="card">
+        <h3>6 Elementos Obligatorios Identificados</h3>
+        <ul>
+          <li><strong>1. MAC Origen / Destino:</strong> Encabezado <em>Ethernet II</em> con OUI real del adaptador y router.</li>
+          <li><strong>2. EtherType:</strong> <code>0x0806</code> (ARP) y <code>0x0800</code> (IPv4).</li>
+          <li><strong>3. IP Origen / Destino:</strong> Panel <em>IPv4</em> + versión, IHL (20 B), TTL y <code>Protocol: ICMP (1)</code>.</li>
+          <li><strong>4. Mensajes ARP:</strong> <code>Opcode 1</code> (Request) y <code>Opcode 2</code> (Reply).</li>
+          <li><strong>5. Mensajes ICMP:</strong> <code>Type 8</code> (Echo Request) y <code>Type 0</code> (Echo Reply) emparejados por secuencia.</li>
+          <li><strong>6. Broadcast vs. Unicast:</strong> ARP Request a <code>ff:ff:ff:ff:ff:ff</code> frente a ARP Reply e ICMP unicast.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Packet Tracer vs. Wireshark Real (Tuli, 2023; Mabsali et al., 2023)</h3>
+        <table>
+          <thead><tr><th>Aspecto</th><th>Packet Tracer</th><th>Wireshark (Red Real)</th></tr></thead>
+          <tbody>
+            <tr><td>Preámbulo / SFD</td><td>Visible en inspector PDU</td><td>Retirado por hardware NIC</td></tr>
+            <tr><td>Campo FCS (CRC-32)</td><td>Simbólico (<code>0x00000000</code>)</td><td>Validado/descartado en NIC</td></tr>
+            <tr><td>Latencia (RTT)</td><td>Determinista (<code>&lt;1ms</code>)</td><td>Variable real (ms, jitter Wi-Fi)</td></tr>
+            <tr><td>Uso en el proyecto</td><td>Validación topológica 56 nodos</td><td>Verificación de tramas reales</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="ftr"><span>Archivo limpio exportado (Displayed: arp or icmp): captura_trafico_redes1_u2.pcapng</span><span>Diapositiva 11 de 12</span></div>
+</section>
+
+<!-- SLIDE 12: CONCLUSIONES Y DEMO EN VIVO -->
+<section class="slide">
+  <div class="hdr">
+    <div class="hdr-left">
+      <h2>Conclusiones, Sustento Científico y Demostración Práctica en Vivo</h2>
+      <div class="sub">Principales hallazgos técnicos y hoja de ruta de mejora futura</div>
+    </div>
+    <div class="tag">Cierre Grupal • 12 / 12</div>
+  </div>
+  <div class="body">
+    <div class="grid-2">
+      <div class="card">
+        <h3>Conclusiones Principales</h3>
+        <ul>
+          <li><strong>100% continuidad U1 &harr; U2:</strong> 56 nodos operativos en Packet Tracer sobre la infraestructura física de 450 m² con <code>R1-POLICLINICO</code> justificado en <code>U40</code>.</li>
+          <li><strong>Eficiencia y aislamiento:</strong> VLSM sobre <code>192.168.10.0/24</code> (88 IPs libres) y 6 VLANs que reducen hasta 93.7% el broadcast en servidores y 87.5% en Rayos X.</li>
+          <li><strong>Validación rigurosa:</strong> 7 experiencias + Wireshark + CRC módulo 2 confirmaron aprendizaje MAC, ARP, ICMP (<code>TTL=127</code>) y diagnóstico de máscara VLSM.</li>
+          <li><strong>Mejoras futuras:</strong> ACLs en VLAN 30 Pacientes, <em>Port Security</em> + <em>Dynamic ARP Inspection</em> (Galal et al., 2022) y QoS para VoIP/DICOM.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Literatura Científica (6 Artículos APA 7) y Demo en Vivo</h3>
+        <ul>
+          <li><strong>VLSM y Seguridad:</strong> Okoh et al. (2024), <em>Applied Sciences</em>.</li>
+          <li><strong>VLAN y Wi-Fi en PT:</strong> Alaiat (2024); Alhidayah et al. (2026).</li>
+          <li><strong>Wireshark y ARP:</strong> Tuli (2023); Mabsali et al. (2023); Galal et al. (2022).</li>
+        </ul>
+        <div class="code-box" style="margin-top:6px;"><span class="hl-green">&gt; DEMOSTRACION EN VIVO LISTA:</span>
+  1. Packet Tracer: ping inter-VLAN, show mac address-table,
+     arp -a, Simulation PDU Ethernet y troubleshooting Exp. 7.
+  2. Wireshark: captura_trafico_redes1_u2.pcapng (arp or icmp).</div>
+      </div>
+    </div>
+  </div>
+  <div class="ftr"><span>Gracias por su atención — Equipo Consultor ESIS UNJBG • Preguntas individuales (5 min)</span><span>Diapositiva 12 de 12</span></div>
+</section>
+
+</div>
+
+<div class="nav-bar">
+  <button onclick="go(-1)">&larr; Anterior</button>
+  <span id="counter">1 / 12</span>
+  <button onclick="go(1)">Siguiente &rarr;</button>
+</div>
+<script>
+  var idx = 0;
+  var slides = document.querySelectorAll('.slide');
+  function go(delta) {
+    idx = Math.max(0, Math.min(slides.length - 1, idx + delta));
+    slides[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('counter').textContent = (idx + 1) + ' / ' + slides.length;
+  }
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+  });
+</script>
+</body>
+</html>

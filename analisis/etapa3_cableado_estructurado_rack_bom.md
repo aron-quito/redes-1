@@ -246,13 +246,13 @@ A continuación se detalla la matriz completa de los **56 puertos proyectados** 
 | **PP02-04** | `R1-PP2-P04 / C07-VOIP`| Consultorio 07 | Teléfono IP / Toma Auxiliar | UTP Cat 6 LSZH |
 | **PP02-05** | `R1-PP2-P05 / C08-D1` | Consultorio 08 | PC Médica Consultorio 08 | UTP Cat 6 LSZH |
 | **PP02-06** | `R1-PP2-P06 / C08-VOIP`| Consultorio 08 | Teléfono IP / Toma Auxiliar | UTP Cat 6 LSZH |
-| **PP02-07** | `R1-PP2-P07 / ADM-D1` | Administración General | Puesto Administrativo 01 | UTP Cat 6 LSZH |
-| **PP02-08** | `R1-PP2-P08 / ADM-D2` | Administración General | Puesto Administrativo 02 | UTP Cat 6 LSZH |
-| **PP02-09** | `R1-PP2-P09 / ADM-D3` | Administración General | Puesto Administrativo 03 | UTP Cat 6 LSZH |
-| **PP02-10** | `R1-PP2-P10 / ADM-D4` | Dirección Médica | Puesto Dirección 04 | UTP Cat 6 LSZH |
-| **PP02-11** | `R1-PP2-P11 / ADM-PRN` | Administración General | Impresora Multifuncional de Red | UTP Cat 6 LSZH |
-| **PP02-12** | `R1-PP2-P12 / ADM-VOIP`| Administración General | Teléfono IP de Jefatura | UTP Cat 6 LSZH |
-| **PP02-13** | `R1-PP2-P13 / ADM-AP04`| Administración General | Access Point Wi-Fi 6 PoE+ (AP-04) | UTP Cat 6 LSZH |
+| **PP02-07** | `R1-PP2-P07 / GER-D1` | Administración General | Puesto Administrativo 01 | UTP Cat 6 LSZH |
+| **PP02-08** | `R1-PP2-P08 / GER-D2` | Administración General | Puesto Administrativo 02 | UTP Cat 6 LSZH |
+| **PP02-09** | `R1-PP2-P09 / GER-D3` | Administración General | Puesto Administrativo 03 | UTP Cat 6 LSZH |
+| **PP02-10** | `R1-PP2-P10 / DIR-D4` | Dirección Médica | Puesto Dirección 04 | UTP Cat 6 LSZH |
+| **PP02-11** | `R1-PP2-P11 / GER-PRN` | Administración General | Impresora Multifuncional de Red | UTP Cat 6 LSZH |
+| **PP02-12** | `R1-PP2-P12 / GER-VOIP`| Administración General | Teléfono IP de Jefatura | UTP Cat 6 LSZH |
+| **PP02-13** | `R1-PP2-P13 / GER-AP04`| Administración General | Access Point Wi-Fi 6 PoE+ (AP-04) | UTP Cat 6 LSZH |
 | **PP02-14** | `R1-PP2-P14 / PAS-AP02`| Pasillo Central Oeste | Access Point Wi-Fi 6 PoE+ (AP-02) | UTP Cat 6 LSZH |
 | **PP02-15** | `R1-PP2-P15 / PAS-AP03`| Pasillo Central Este | Access Point Wi-Fi 6 PoE+ (AP-03) | UTP Cat 6 LSZH |
 | **PP02-16** | `R1-PP2-P16 / RES-C01` | Consultorio 01 | Toma de Reserva / Expansión | UTP Cat 6 LSZH |

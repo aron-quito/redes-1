@@ -4,7 +4,7 @@
 > **Docente:** Mg. Reynaldo Alfonte Zapana  
 > **Organización base (continuidad U1):** Policlínico de Especialidades Médicas *"Salud & Vida"* S.A.C. (Tacna, Perú — planta única de 450 m²)  
 > **Fecha límite de entrega:** **Jueves 10 de diciembre de 2026, 23:59**  
-> **Fuente normativa:** `contexto_U2/redes1_producto2.pdf` y Memoria Técnica de la Unidad I (`memoria_tecnica_redes1.pdf`)
+> **Fuente normativa:** `contexto_U2/redes1_producto2.pdf` / `UNIDAD 2 FINAL/PAUTAS REDES I.pdf` y Memoria Técnica oficial de la Unidad I (`memoria_tecnica_redes1.pdf` = `latex/main.pdf` + `plano/index.html`)
 
 ---
 
@@ -13,7 +13,7 @@
 Todo el trabajo de la Unidad II debe construirse estrictamente sobre la infraestructura diseñada en la Unidad I. Cualquier cambio o adición debe quedar **explicitado y justificado** en la Sección 1 (*Revisión del proyecto de la Unidad I*).
 
 * **Organización:** Policlínico de Especialidades Médicas *"Salud & Vida"* S.A.C. (30.00 m × 15.00 m = 450 m², planta única).
-* **Personal y volumen de terminales:** 38–50 trabajadores; **48 tomas activas** + 8 tomas de reserva física = **56 puertos** (cumple el rango de **30 a 60 dispositivos finales** exigido para la simulación U2).
+* **Personal y volumen de terminales:** 38–50 trabajadores; **48 tomas activas** (**44 dispositivos finales cableados + 4 Access Points intermediarios**) + 8 tomas de reserva física = **56 puertos** en Patch Panels. Al sumar **4 dispositivos inalámbricos representativos** conectados a los 4 APs, la simulación U2 modela exactamente **48 dispositivos finales + 8 dispositivos intermediarios = 56 nodos** (cumple estrictamente el rango de **30 a 60 dispositivos finales** exigido para U2).
 * **Distribución física en MDF (Rack 42U):**
   * `PP01` (24p UTP Cat 6, U39) → **24 dispositivos activos** (Recepción/Admisión/Caja: 6; Sala de Espera: 2 incl. `AP-01`; Triaje: 3; Farmacia: 3; Consultorios 01–05: 10).
   * `PP02` (24p UTP Cat 6, U35) → **15 dispositivos activos** (Consultorios 06–08: 6; Administración/Jefatura: 7 incl. `AP-04`; Pasillo Central: `AP-02` y `AP-03`) + 8 reservas + 1 libre.
@@ -55,7 +55,7 @@ Todo el trabajo de la Unidad II debe construirse estrictamente sobre la infraest
   * `PP01` (U39) → **`SW-ACC-01` (U37):** 24 dispositivos activos (Recepción/Caja, Sala de Espera + `AP-01`, Triaje, Farmacia, Consultorios 01–05).
   * `PP02` (U35) → **`SW-ACC-02` (U33):** 15 dispositivos activos (Consultorios 06–08, Administración + `AP-04`, Pasillo Central `AP-02` y `AP-03`) + 9 puertos libres/reserva.
   * `PP03` (U31) → **`SW-CORE` (U29):** 9 enlaces críticos Cat 6A blindados (3 Rayos X DICOM + 3 Laboratorio Clínico + 3 Servidores MDF: HCE, PACS, NAS), ubicados físicamente justo encima del `SW-CORE` en el Rack 42U, además de los uplinks troncales hacia `SW-ACC-01`, `SW-ACC-02` y el nuevo **Router**.
-  * **Total exacto:** 24 + 15 + 9 = **48 dispositivos activos** (coincide exactamente con los 48 activos de la Tabla de Requerimientos de U1).
+  * **Total exacto de puertos de acceso activos:** 24 + 15 + 9 = **48 enlaces de acceso activos** (44 dispositivos finales cableados + 4 Access Points Wi-Fi 6 intermediarios; coincide exactamente con los 48 puertos activos de la Tabla de Requerimientos de U1). Además, se normalizaron las etiquetas TIA-606 duplicadas en `PP02-07..13` (`GER-*`/`DIR-*` para Administración/Dirección frente a `ADM-*` de Recepción/Admisión en `PP01-01..02`).
 
 ### Nota 4 — Equivalencias en Cisco Packet Tracer y Servicios de Red ✅ DECIDIDO (IP Estática)
 * **Brecha en U1:** Equipos no nativos en Packet Tracer (Smart TV, Analizador Bioquímico, Estaciones DICOM, 12 Teléfonos IP, 4 APs Wi-Fi 6) y ausencia de definición sobre IP estática vs. DHCP.
@@ -63,8 +63,8 @@ Todo el trabajo de la Unidad II debe construirse estrictamente sobre la infraest
   * **Direccionamiento IPv4 estático** en todos los dispositivos finales, servidores e interfaces de red (facilita trazabilidad exacta en la Tabla de Direccionamiento, verificación con `ping`/ARP y las 7 pruebas experimentales).
   * **Equivalencias funcionales etiquetadas en Packet Tracer:** `PC-PT` para estaciones médicas, DICOM, analizador bioquímico, terminales de venta y Smart TV; `Printer-PT` para impresoras; `IP-Phone` (o `PC-PT` etiquetado para pruebas `ping`/ARP directas) para telefonía IP; `Server-PT` para HCE, PACS y NAS; `AccessPoint-PT` + clientes inalámbricos representativos con IP estática para los 4 APs.
 
-### Nota 5 — Referencia Única del Plano Arquitectónico ✅ DECIDIDO
-* **Decisión del equipo:** Se toma como referencia única oficial el **plano final consolidado en la Etapa 4** (`etapa4_planos.tex` / `plano_red_preview.png`, MDF en sector central del Ala Sur) para la Sección 3 (*Antecedentes del proyecto*).
+### Nota 5 — Referencia Única Oficial de la Unidad I ✅ DECIDIDO
+* **Decisión del equipo:** Se toma como fuente única oficial de verdad la **Memoria Técnica final entregada** (`memoria_tecnica_redes1.pdf` / `latex/main.tex` + plano consolidado de la Etapa 4 `plano/index.html`, MDF en sector central del Ala Sur, 8 consultorios, 3 switches y 4 APs). Se descartan las divergencias arrastradas en las diapositivas/guion de U1 (`diapositivas/index.html` y `guiones/guion_expo.md`, que mencionaban 6 consultorios, 1 switch de 48p y 2 APs).
 
 ### Nota 6 — Captura Real de Tráfico con Wireshark (`.pcap` / `.pcapng`) ✅ GUÍA PASO A PASO LISTA
 * **Requisito U2:** Captura real en red propia o laboratorio autorizado (no de Packet Tracer) con MAC, EtherType, IPv4, ARP, ICMP Echo Request/Reply, broadcast y unicast.
@@ -198,7 +198,7 @@ Cada una de las 7 experiencias **debe documentarse obligatoriamente con estos 7 
 | **Integrante 2** | Capa de enlace de datos, Ethernet, estructura de tramas, direccionamiento MAC, comunicación unicast/broadcast/multicast y detección de errores (CRC/FCS + ejemplo práctico). | Sec. 8 (y anexo CRC) |
 | **Integrante 3** | Funcionamiento de switches, aprendizaje de tablas MAC, reenvío/filtrado/inundación de tramas y análisis de dominios de colisión y broadcast. | Sec. 8 (switches), Sec. 9 |
 | **Integrante 4** | Capa de red, esquema de direccionamiento IPv4, subneteo, máscaras, puerta de enlace, protocolo ARP y tabla de direccionamiento + configuración IP. | Sec. 10, 11 |
-| **Integrante 5** | Implementación en Cisco Packet Tracer (`.pkt`), ejecución de las 7 experiencias, captura y análisis Wireshark (`.pcapng`), resultados/discusión y consolidación final del PDF y diapositivas. | Sec. 12, 13, 14, 15, 16, 17, 18 |
+| **Integrante 5** | Implementación en Cisco Packet Tracer (`.pkt`), ejecución de las 7 experiencias, captura y análisis Wireshark (`.pcapng`), y coordinación de consolidación final (Sec. 15–17 revisadas por todo el equipo). | Sec. 12, 13, 14, 18 *(Sec. 15–17 en conjunto)* |
 
 ---
 
@@ -222,31 +222,35 @@ Cada una de las 7 experiencias **debe documentarse obligatoriamente con estos 7 
 
 ## 7. Guía Paso a Paso para la Captura Real en Wireshark (Nota 6)
 
-Esta práctica se ejecuta en cualquier PC con Windows conectada a tu red local (Wi-Fi o Ethernet) para generar el entregable `.pcapng` con los **6 elementos obligatorios** en una sola captura limpia.
+Esta práctica se ejecuta en cualquier PC con **Windows** o **macOS** conectada a tu red local (Wi-Fi o Ethernet) para generar el entregable `.pcapng` con los **6 elementos obligatorios** en una sola captura limpia.
 
 ### Paso 1 — Preparación (identificar tu IP y tu Puerta de Enlace)
-1. Abre **Símbolo del sistema (CMD)** como **Administrador** (necesario para limpiar la caché ARP).
-2. Ejecuta:
-   ```cmd
-   ipconfig
-   ```
-3. Anota dos datos de tu adaptador activo (Wi-Fi o Ethernet):
-   * **Dirección IPv4** (ej. `192.168.1.15`)
-   * **Puerta de enlace predeterminada** (ej. `192.168.1.1`)
+* **En Windows (CMD como Administrador):** ejecuta `ipconfig` y anota tu **Dirección IPv4** y **Puerta de enlace predeterminada**.
+* **En macOS (Terminal):** ejecuta:
+  ```bash
+  ipconfig getifaddr en0
+  route -n get default | grep gateway
+  ```
+  *(Si usas Ethernet en vez de Wi-Fi, revisa la interfaz activa con `ifconfig`).*
 
 ### Paso 2 — Iniciar la captura en Wireshark
 1. Abre **Wireshark**.
-2. En la pantalla principal, haz doble clic sobre tu interfaz activa (la que muestra una línea con actividad: `Wi-Fi` o `Ethernet`).
+2. En la pantalla principal, haz doble clic sobre tu interfaz activa (`Wi-Fi: en0` en macOS, o `Wi-Fi`/`Ethernet` en Windows).
 3. Deja Wireshark capturando en segundo plano.
 
-### Paso 3 — Generar tráfico ARP, Broadcast, Unicast e ICMP (en CMD como Administrador)
-Ejecuta estos comandos uno tras otro (reemplaza `192.168.1.1` por tu puerta de enlace real):
-
-```cmd
-arp -d *
-ping -n 4 192.168.1.1
-arp -a
-```
+### Paso 3 — Generar tráfico ARP, Broadcast, Unicast e ICMP
+* **En Windows (CMD como Administrador)** — reemplaza `192.168.1.1` por tu gateway real:
+  ```cmd
+  arp -d *
+  ping -n 4 192.168.1.1
+  arp -a
+  ```
+* **En macOS (Terminal)** — reemplaza `192.168.1.1` por tu gateway real:
+  ```bash
+  sudo arp -d 192.168.1.1
+  ping -c 4 192.168.1.1
+  arp -a
+  ```
 
 * `arp -d *` borra la tabla ARP local para forzar que tu PC envíe una solicitud **ARP Request (Broadcast `ff:ff:ff:ff:ff:ff`)** antes del `ping`.
 * `ping -n 4 <gateway>` dispara inmediatamente el intercambio **ARP Request (broadcast)** → **ARP Reply (unicast)** seguido de 4 pares de **ICMP Echo Request / Echo Reply (unicast)** sobre IPv4.

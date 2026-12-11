@@ -1,0 +1,47 @@
+\begin{titlepage}
+    \pagenumbering{gobble}
+    \centering
+
+    \includegraphics[width=11.5cm, keepaspectratio]{logo-unjbg.png}
+    \par\vspace{0.35cm}
+    {\fontsize{13}{15}\bfseries\color{mdpiBlue} Universidad Nacional Jorge Basadre Grohmann\par}
+    {\fontsize{11.5}{14}\selectfont Escuela Profesional de Ingeniería en Informática y Sistemas (ESIS)\par}
+
+    \vspace{0.55cm}
+    {\fontsize{13.5}{16}\bfseries REDES I (26-II ESIS REDES I-A F2) --- UNIDAD II\par}
+    {\fontsize{12}{14}\bfseries MEMORIA TÉCNICA\par}
+    \vspace{0.2cm}
+    {\fontsize{12}{15}\bfseries Diseño Lógico, Direccionamiento IPv4 (VLSM), Simulación y Validación Experimental\\
+    de la Red LAN del Policlínico de Especialidades Médicas\\
+    ``Salud \& Vida'' S.A.C.\par}
+
+    \vspace{0.45cm}
+    \begin{center}
+        {\bfseries Docente:}\\[0.15cm]
+        \normalsize Mg. REYNALDO ALFONTE ZAPANA
+    \end{center}
+
+    \vspace{0.35cm}
+    \begin{flushleft}
+        {\bfseries Integrantes del Equipo Consultor:}\\[0.3cm]
+        \small
+        \autorconorcid{Cachicatari Quito Aron Rene}{2024-119011}{0009-0001-0343-6817}\\[0.22cm]
+        \autorsinorcid{Banchello Pino Rojas Raul Farid}{2024-119009}\\[0.22cm]
+        \autorconorcid{Nina Estuco William Andre}{2024-119006}{0009-0002-6296-4473}\\[0.22cm]
+        \autorsinorcid{Mamani Lima Josue Fernando}{2025-19055}\\[0.22cm]
+        \autorconorcid{Briceño Pihuaycho Fernando Jesus}{2024-119029}{0009-0004-2188-6274}\\[0.2cm]
+    \end{flushleft}
+
+    \vspace{0.25cm}
+    \begin{center}
+        \begin{minipage}{0.96\textwidth}
+            {\small \textbf{RESUMEN:} La presente memoria técnica documenta la segunda etapa (Unidad~II) del proyecto de red LAN del Policlínico de Especialidades Médicas ``Salud \& Vida'' S.A.C. (Tacna, Perú; planta única de 450~m$^2$). Manteniendo estricta trazabilidad con la infraestructura física de la Unidad~I (Rack~42U en MDF, 48~tomas activas + 8~reservas = 56~puertos, 3~switches y 4~APs Wi-Fi~6), se incorpora de forma justificada el router \texttt{R1-POLICLINICO} bajo arquitectura \textit{Router-on-a-Stick} (IEEE~802.1Q) y se diseña un esquema de direccionamiento IPv4 estático mediante VLSM sobre \texttt{192.168.10.0/24} segmentado en seis VLANs funcionales (Área Médica, Administración/Farmacia, WLAN Pacientes, Diagnóstico Crítico DICOM/Laboratorio, Servidores MDF y Gestión). Se analizan los mecanismos de Capa~2 (tramas Ethernet~II, tablas MAC, inundación/filtrado, CRC-32/FCS), dominios de colisión (51~enlaces cableados Full-Duplex + 4~celdas WLAN) y dominios de broadcast (6~VLANs), así como los protocolos IPv4, ARP e ICMP. La solución completa de 56~nodos (8~intermediarios + 48~dispositivos finales) fue implementada en Cisco Packet Tracer~9.0.1, validada mediante siete experiencias controladas y complementada con análisis real de tráfico en Wireshark.\par}
+
+            \vspace{0.2cm}
+            {\small \textbf{Palabras clave:} Red LAN hospitalaria, VLSM, VLAN IEEE~802.1Q, Router-on-a-Stick, Conmutación Ethernet, ARP, ICMP, Cisco Packet Tracer, Wireshark, CRC-32.\par}
+        \end{minipage}
+    \end{center}
+
+    \vfill
+    {\normalsize Tacna, Diciembre 2026\par}
+\end{titlepage}

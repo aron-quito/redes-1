@@ -135,7 +135,7 @@ Comprobar cómo un switch Layer 2 maneja una trama unicast cuya dirección MAC d
    ```
 3. Cambia a modo **Simulation** (filtro `ICMP`).
 4. Envía un **Simple PDU** de `PC-C01-01` a `PC-C02-01`.
-5. Presiona **Capture / Forward** dos veces: observa cómo al llegar a `SW-ACC-01`, el paquete **se multiplica hacia todos los puertos de VLAN 10** (`PC-TRI-01`, `PC-TRI-02`, `PC-C02-01`..`PC-C05-01` y `Gi0/1`), pero **NO** hacia Recepción/Farmacia (VLAN 20) ni `AP-01` (VLAN 30). **Toma captura aquí.**
+5. Presiona **Capture / Forward** dos veces: observa cómo al llegar a `SW-ACC-01`, el paquete **se multiplica hacia todos los puertos de VLAN 10** (`PC-TRI-01`, `PC-TRI-02`, `VOIP-TRI-01`, `PC-C02-01`..`PC-C05-01`, `VOIP-C01-01`..`VOIP-C05-01` y el trunk `Gi0/1` hacia `SW-CORE`), pero **NO** hacia Recepción/Farmacia (VLAN 20) ni `AP-01` (VLAN 30). *(Nota: si `SW-CORE` tampoco tiene aprendida la MAC de `PC-C02-01`, replicará hacia el trunk a `SW-ACC-02` en VLAN 10; en caso contrario la filtrará).* **Toma captura aquí.**
 6. Continúa con **Capture / Forward** hasta completar el retorno.
 7. Envía un **segundo Simple PDU** de `PC-C01-01` a `PC-C02-01` y presiona **Capture / Forward**: observa que ahora `SW-ACC-01` lo envía **únicamente** a `PC-C02-01`. **Toma captura aquí.**
 
@@ -174,7 +174,7 @@ Al intentar comunicarse con `192.168.10.68` sin conocer su MAC, `PC-ADM-01` paus
    ```
    *(Confirma que aparece `No ARP Entries Found`).*
 2. Cambia a modo **Simulation** (filtros: `ARP` e `ICMP`).
-3. En la consola de `PC-ADM-01` escribe `ping -n 1 192.168.10.68` y presiona Enter.
+3. En modo **Simulation**, usa **Add Simple PDU** (`PC-ADM-01` → `PC-CAJ-01`) *(recomendado para ver exactamente 1 ARP Request + 1 ARP Reply + 1 ICMP sin repeticiones)*, o ejecuta `ping -n 1 192.168.10.68` desde la consola de `PC-ADM-01`.
 4. Avanza con **Capture / Forward**:
    * Haz clic en el primer paquete **ARP** (en `PC-ADM-01` o `SW-ACC-01`) → pestaña **Outbound PDU Details** → observa `DEST MAC: FFFF.FFFF.FFFF`, `TYPE: 0x0806`, `OPCODE: 0x0001` (Request) y `TARGET IP: 192.168.10.68`. **Toma captura.**
    * Avanza hasta que `PC-CAJ-01` responda el **ARP Reply** → haz clic en el paquete → observa `OPCODE: 0x0002` (Reply), MAC destino unicast de `PC-ADM-01` y `SRC MAC` de `PC-CAJ-01`. **Toma captura.**
@@ -276,7 +276,7 @@ En la vista **Inbound/Outbound PDU Details** de Packet Tracer se observarán los
 | **FCS / CRC-32 (4 B)** | `0x00000000` *(simulado por PT — ver Sección 8)* | `0x00000000` *(simulado por PT — ver Sección 8)* |
 
 ### 6.7. Análisis e interpretación de los resultados
-Se comprobó la **diferencia fundamental entre direccionamiento físico y lógico**: las direcciones MAC tienen alcance local (salto a salto dentro de cada dominio Ethernet/VLAN) y son reescritas por el router `R1` al cambiar de subred; en cambio, las direcciones IPv4 tienen alcance extremo a extremo. Dado que Cisco Packet Tracer no calcula el residuo real del campo **FCS (CRC-32)** en su motor de simulación, el mecanismo matemático de detección de errores se complementa en la **Sección 8** de este documento.
+Se comprobó la **diferencia fundamental entre direccionamiento físico y lógico**: las direcciones MAC tienen alcance local (salto a salto dentro de cada dominio Ethernet/VLAN) y son reescritas por el router `R1` al cambiar de subred; en cambio, las direcciones IPv4 tienen alcance extremo a extremo. *(Nota técnica comparativa con Wireshark: Packet Tracer muestra el Preámbulo/SFD y un FCS simulado `0x00000000` en su inspector PDU, mientras que en capturas reales con Wireshark la tarjeta de red descarta Preámbulo/SFD y habitualmente el FCS antes de entregar la trama al sistema operativo).* Dado que Cisco Packet Tracer no calcula el residuo real del campo **FCS (CRC-32)** en su motor de simulación, el mecanismo matemático de detección de errores se complementa en la **Sección 8** de este documento.
 
 ---
 

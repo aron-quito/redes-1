@@ -1,0 +1,115 @@
+% ============================================================================
+% SECCIONES 2 A 6: INTRODUCCIÓN, ANTECEDENTES, PROBLEMÁTICA, OBJETIVOS Y
+% FUNDAMENTOS / ANTECEDENTES CIENTÍFICOS
+% ============================================================================
+
+\section{Introducción}
+
+En el ámbito de la atención médica ambulatoria, la disponibilidad inmediata de la infraestructura de red no solo depende de la calidad del medio físico instalado, sino de la correcta operación de los mecanismos lógicos que gobiernan el transporte de datos entre estaciones de trabajo, equipos biomédicos y servidores clínicos. Un cableado estructurado certificado resulta insuficiente si la red carece de segmentación lógica, un esquema de direccionamiento coherente, control sobre los dominios de difusión y procedimientos sistemáticos de diagnóstico ante fallas de conectividad.
+
+El presente documento desarrolla la \textbf{segunda etapa (Unidad~II)} del proyecto integral de consultoría en redes para el \textbf{Policlínico de Especialidades Médicas ``Salud \& Vida'' S.A.C.}, ubicado en Tacna, Perú. Mientras la Unidad~I se concentró en la ingeniería de Capa~1 (arquitectura de planta única de 450~m$^2$, topología física en estrella jerárquica, cableado UTP~Cat~6 LSZH y F/UTP~Cat~6A blindado, diseño del Rack~42U y certificación bajo ANSI/TIA-568), esta segunda fase traslada el foco hacia la \textbf{Capa de Enlace de Datos (Capa~2)} y los \textbf{fundamentos de la Capa de Red (Capa~3)}.
+
+El alcance de esta memoria técnica abarca: (i) la auditoría de continuidad y justificación técnica de las modificaciones necesarias sobre la propuesta de la Unidad~I; (ii) el diseño lógico completo bajo arquitectura \textit{Router-on-a-Stick} (IEEE~802.1Q) y direccionamiento IPv4 estático mediante \textbf{VLSM} sobre \texttt{192.168.10.0/24}; (iii) el análisis aplicado de tramas Ethernet~II, aprendizaje de direcciones MAC, dominios de colisión y broadcast, detección de errores CRC/FCS y protocolos ARP e ICMP; (iv) la implementación, automatización y validación en \textbf{Cisco Packet Tracer~9.0.1} de la totalidad de la red (56~nodos: 8~dispositivos intermediarios y 48~dispositivos finales); y (v) la validación experimental mediante siete experiencias controladas y captura real de tráfico en \textbf{Wireshark}.
+
+\section{Antecedentes del Proyecto}
+
+\subsection{Resumen de la Organización e Infraestructura Física (Unidad I)}
+
+Como línea base oficial de continuidad se adopta estrictamente la Memoria Técnica consolidada de la Unidad~I (\texttt{memoria\_tecnica\_redes1.pdf}) y el plano arquitectónico final de la Etapa~4 (\texttt{plano/index.html}), descartando divergencias presentes en borradores preliminares de presentación. El Policlínico ``Salud \& Vida'' opera en una edificación de planta única de \textbf{30.00~m $\times$ 15.00~m (450~m$^2$)} con una dotación de 38 a 50 trabajadores, distribuidos en:
+
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+    \item \textbf{Ala Norte:} Recepción/Admisión/Caja (6~tomas UTP), Farmacia Asistencial (3~tomas UTP) y Consultorios~01 al~05 (10~tomas UTP).
+    \item \textbf{Pasillo Central:} Eje troncal de 30~m con bandeja tipo malla de 200$\times$50~mm (ocupación transversal de 15.8\% frente al límite TIA-569 del 40\%) y dos puntos de acceso Wi-Fi~6 (\texttt{AP-02} y \texttt{AP-03}).
+    \item \textbf{Ala Sur:} Sala de Espera General (Smart~TV + \texttt{AP-01}), Triaje y Tópico (3~tomas UTP), Cuarto de Telecomunicaciones central \textbf{MDF} (3.50~m $\times$ 4.20~m con Rack~42U), Consultorios~06 al~08 (6~tomas UTP), Administración/Dirección (7~tomas UTP incl. \texttt{AP-04}) y la zona crítica EMI de Rayos~X/Ecografía (3~tomas F/UTP~Cat~6A) y Laboratorio Clínico (3~tomas F/UTP~Cat~6A, enlace permanente máximo de 34.80~m frente al tope de 90~m de ANSI/TIA-568).
+    \item \textbf{Núcleo MDF (Rack~42U):} Tres paneles de parcheo (\texttt{PP01} y \texttt{PP02} UTP~Cat~6; \texttt{PP03} F/UTP~Cat~6A blindado con barra TMGB TIA-607-C), tres switches (\texttt{SW-ACC-01} en U37, \texttt{SW-ACC-02} en U33 y \texttt{SW-CORE} en U29), tres servidores críticos (\texttt{SRV-HCE}, \texttt{SRV-PACS} y \texttt{SRV-NAS}) y respaldo eléctrico UPS Online de 3~kVA. En total se definieron \textbf{48~puertos de acceso activos} (44~terminales cableados + 4~APs Wi-Fi~6) más \textbf{8~tomas de reserva física} = \textbf{56~puertos totales}.
+\end{itemize}
+
+\subsection{Modificaciones y Decisiones Técnicas Justificadas Respecto a la Unidad I}
+
+Para garantizar coherencia rigurosa entre la infraestructura física y la operación lógica exigida en la Unidad~II, se realizaron cuatro ajustes técnicos explícitamente documentados:
+
+\begin{table}[H]
+\centering
+\caption{Trazabilidad y justificación de modificaciones de la Unidad I hacia la Unidad II}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{} >{\bfseries\raggedright\arraybackslash}p{3.0cm} X X @{}}
+\toprule
+\textbf{Aspecto Auditado} & \textbf{Situación en Unidad I} & \textbf{Decisión y Justificación Técnica en Unidad II} \\
+\midrule
+Equipo de Capa 3 (Gateway / Enrutamiento) & El Rack~42U y el BOM solo incluían 2 switches de acceso L2 y 1 \texttt{SW-CORE} (sin router formal en el rack). & Se incorpora formalmente \texttt{R1-POLICLINICO} (Cisco~2911) en el espacio libre \texttt{U40} del Rack~42U en modo \textit{Router-on-a-Stick} (802.1Q) para delimitar los 6 dominios de broadcast y enrutar el tráfico clínico inter-área. \\
+\addlinespace[3pt]
+Correspondencia \texttt{PP03} $\leftrightarrow$ Switches & \texttt{PP03} registraba 9 enlaces blindados (3 Rayos~X + 3 Lab + 3 Servidores) sin precisar su parcheo a switch. & Se parchean los 9 enlaces de \texttt{PP03} directamente a \texttt{SW-CORE} (\texttt{Fa0/1--9}), inmediatamente debajo en el rack (U31 $\rightarrow$ U29), minimizando saltos físicos para estudios DICOM (50--300~MB). \\
+\addlinespace[3pt]
+Etiquetas TIA-606 y clasificación de nodos & Existía duplicidad del prefijo \texttt{ADM-D1/D2} entre Recepción (\texttt{PP01}) y Administración (\texttt{PP02}); además se agrupaban los 4 APs dentro de los 48 ``finales''. & Se normalizó \texttt{PP02-07..13} a \texttt{GER-*}/\texttt{DIR-*} para eliminar colisiones en la tabla de direccionamiento. Se separan estrictamente \textbf{8 intermediarios} (1 Router + 3 Switches + 4 APs) y \textbf{48 finales} (44 cableados + 4 clientes WLAN representativos). \\
+\addlinespace[3pt]
+Equivalencias en Packet Tracer~9.0.1 & El switch \texttt{2960-24TT} posee 2 puertos Gigabit (\texttt{Gi0/1--2}) frente a los 4~SFP+~10G físicos; el objeto \texttt{IP-Phone} no admite IP estática sin servidor DHCP/CME. & El tercer trunk en \texttt{SW-CORE} hacia \texttt{SW-ACC-02} se modela en \texttt{Fa0/24} $\leftrightarrow$ \texttt{Gi0/1}. Los 12 teléfonos VoIP, el Smart~TV y el analizador bioquímico se modelan con \texttt{PC-PT} etiquetados para permitir IP estática, \texttt{ping} y consulta ARP directa. \\
+\bottomrule
+\end{tabularx}
+\label{tab:cambios-u1-u2}
+\end{table}
+
+\section{Problemática}
+
+Una vez definida la infraestructura física en la Unidad~I, el Policlínico ``Salud \& Vida'' enfrenta cinco problemas críticos de comunicación lógica que impiden poner la red en producción si no se resuelven bajo principios de Capas~2 y~3:
+
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+    \item \textbf{Dominio de broadcast único y saturación de tráfico:} Sin segmentación lógica en los switches, los 48~enlaces activos compartirían un solo dominio de broadcast. Las ráfagas de solicitudes ARP y el tráfico de los pacientes conectados al Wi-Fi de cortesía (\texttt{AP-01}) inundarían los puertos de los consultorios médicos, Rayos~X y los servidores de Historias Clínicas (\texttt{SRV-HCE}) y radiología (\texttt{SRV-PACS}).
+    \item \textbf{Ausencia de direccionamiento IPv4 estructurado y enrutamiento:} Los perfiles de tráfico del policlínico son heterogéneos (consultorios clínicos, facturación/farmacia, pacientes inalámbricos, estaciones DICOM de alta carga y servidores críticos). Sin subneteo VLSM y una puerta de enlace de Capa~3, es imposible separar áreas funcionales manteniendo al mismo tiempo conectividad controlada entre departamentos (p.~ej., Laboratorio consultando registros de Triaje o consultorios accediendo a \texttt{SRV-HCE}).
+    \item \textbf{Falta de visibilidad del comportamiento en Capa~2:} Sin verificación experimental de las tablas CAM/MAC, inundación de tramas unicast desconocidas y reenvío selectivo, el equipo de TI no puede asegurar que los switches filtren correctamente el tráfico entre puertos y VLANs.
+    \item \textbf{Riesgo de degradación por errores de transmisión y configuración:} En áreas con alta interferencia electromagnética como Rayos~X (100~kV), resulta imprescindible comprender el rol de la verificación FCS/CRC-32 en Capa~2. Asimismo, errores humanos en direcciones IP o máscaras VLSM aíslan puestos clínicos críticos si no existe un protocolo metódico de diagnóstico con \texttt{ipconfig}, \texttt{arp}, \texttt{ping} y \texttt{tracert}.
+    \item \textbf{Brecha entre simulación y tráfico real:} Aunque los simuladores permiten inspeccionar PDUs paso a paso, omiten fenómenos reales como el cálculo real de CRC o el tráfico de fondo de red; por ello es necesario complementar la simulación con inspección directa de paquetes mediante Wireshark.
+\end{enumerate}
+
+\section{Objetivos}
+
+\subsection{Objetivo General}
+
+Diseñar, implementar, simular y validar experimentalmente el funcionamiento lógico de la red LAN del Policlínico ``Salud \& Vida'' S.A.C., aplicando los fundamentos de la capa de enlace de datos y de la capa de red mediante segmentación VLAN, direccionamiento IPv4 con VLSM, análisis de tramas Ethernet, conmutación MAC, protocolos ARP/ICMP y diagnóstico de conectividad.
+
+\subsection{Objetivos Específicos}
+
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+    \item Garantizar la trazabilidad integral entre el diseño físico de la Unidad~I y el diseño lógico de la Unidad~II, justificando la incorporación de un dispositivo de Capa~3 (\texttt{R1-POLICLINICO}) y la distribución de puertos en los switches del MDF.
+    \item Analizar de forma aplicada los mecanismos de Capa~2 en el escenario del policlínico: estructura de tramas Ethernet~II, direccionamiento MAC, aprendizaje y filtrado en switches, control de acceso al medio (Full-Duplex y CSMA/CA), dominios de colisión/broadcast y detección de errores CRC/FCS.
+    \item Diseñar e implementar un esquema de direccionamiento IPv4 estático mediante VLSM sobre \texttt{192.168.10.0/24} dividido en seis subredes/VLANs con su tabla maestra completa de direccionamiento.
+    \item Simular y auditar la totalidad de la red (56~nodos) en Cisco Packet Tracer~9.0.1, validando la conectividad intra-VLAN e inter-VLAN mediante siete pruebas experimentales documentadas con metodología científica.
+    \item Ejecutar y analizar una captura real de tráfico en Wireshark identificando campos Ethernet~II, IPv4, ARP, ICMP y tráfico broadcast/unicast, contrastando los hallazgos del proyecto con literatura científica reciente.
+\end{enumerate}
+
+\section{Fundamentos y Antecedentes Científicos}
+
+\subsection{Fundamentos Técnicos de las Capas de Enlace de Datos y de Red}
+
+En la arquitectura TCP/IP y el modelo OSI, la \textbf{Capa de Enlace de Datos (Capa~2)} proporciona transferencia confiable nodo a nodo a través de un enlace físico mediante el entramado, el direccionamiento físico MAC de 48~bits, el control de acceso al medio (subcapa MAC) y la detección de errores por secuencia de verificación de trama (\textit{Frame Check Sequence}, FCS) basada en CRC-32 (IEEE~802.3, 2022; Tanenbaum et~al., 2021). En redes LAN conmutadas modernas, los switches de Capa~2 operan por aprendizaje dinámico de direcciones MAC de origen en su tabla CAM y utilizan el estándar \textbf{IEEE~802.1Q} para etiquetar tramas y segmentar la infraestructura física en múltiples Redes de Área Local Virtuales (VLANs), confinando cada dominio de broadcast a su propia frontera lógica (IEEE~802.1Q, 2022; Kurose \& Ross, 2021).
+
+Por su parte, la \textbf{Capa de Red (Capa~3)} gestiona el direccionamiento lógico extremo a extremo (IPv4), el encapsulamiento en paquetes y el enrutamiento entre subredes distintas a través de puertas de enlace predeterminadas. La asignación eficiente del espacio de direcciones privadas RFC~1918 se optimiza mediante \textbf{VLSM (\textit{Variable Length Subnet Mask})}, que ajusta la longitud del prefijo CIDR al volumen real de hosts de cada departamento. La articulación entre Capa~3 y Capa~2 se ejecuta dinámicamente mediante el protocolo \textbf{ARP} (RFC~826), que traduce direcciones IPv4 en direcciones MAC dentro de un mismo dominio de broadcast, mientras que el protocolo \textbf{ICMP} (RFC~792) provee mensajes de control y diagnóstico (\textit{Echo Request} Tipo~8 y \textit{Echo Reply} Tipo~0) para validar accesibilidad, latencia y conteo de saltos mediante el campo TTL (Kurose \& Ross, 2021).
+
+\subsection{Revisión Crítica de Literatura Científica Reciente y Aplicación al Proyecto}
+
+Conforme a los criterios metodológicos de la Unidad~II, se revisaron \textbf{seis artículos científicos arbitrados} (2022--2026) indexados en repositorios académicos (MDPI, Atlantis Press, IJACSA, IJNSA y revistas de ingeniería aplicada), vinculando directamente sus aportes técnicos con las decisiones del proyecto del Policlínico ``Salud \& Vida'':
+
+\begin{table}[H]
+\centering
+\caption{Síntesis de literatura científica consultada y su aplicación directa al Policlínico ``Salud \& Vida''}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{2.3cm} X X @{}}
+\toprule
+\textbf{Estudio (APA 7)} & \textbf{Eje Temático} & \textbf{Hallazgo Científico Principal} & \textbf{Aplicación en Nuestro Proyecto} \\
+\midrule
+Okoh et~al. (2024), \textit{Applied Sciences} & VLSM, TCP/IP y seguridad LAN & Demostraron que combinar subneteo VLSM con segmentación estructurada reduce el desperdicio de direcciones IPv4 y mejora el aislamiento de datos sensibles en entornos empresariales simulados. & Sustenta nuestra asignación VLSM sobre \texttt{192.168.10.0/24} (uso eficiente del 65.6\% con 88~IPs libres y 0 solapamientos) aislando VLAN~50 (Servidores) y VLAN~40 (DICOM). \\
+\addlinespace[3pt]
+Alaiat (2024), \textit{Derna Acad. J. Appl. Sci.} & VLANs y desempeño en Packet Tracer & Evaluó arquitecturas LAN basadas en VLAN en Cisco Packet Tracer, evidenciando que la partición en múltiples VLANs reduce la congestión por difusión y mejora el rendimiento frente a redes planas. & Fundamenta dividir los 48~enlaces activos en 6~VLANs independientes y podar los enlaces troncales en \texttt{SW-CORE} para que el broadcast de pacientes o recepción no alcance Rayos~X. \\
+\addlinespace[3pt]
+Alhidayah et~al. (2026), \textit{Fusion} & VLAN, Wi-Fi y Router-on-a-Stick & Validó en Cisco Packet Tracer la separación de redes inalámbricas de usuarios mediante VLANs, enrutamiento \textit{Router-on-a-Stick} y controles de acceso para elevar la seguridad de redes Wi-Fi institucionales. & Respalda la arquitectura \textit{Router-on-a-Stick} en \texttt{R1-POLICLINICO} y la separación estricta de \texttt{AP-01} (VLAN~30, \texttt{Salud\_Pacientes}) respecto a \texttt{AP-02/03} (VLAN~10) y \texttt{AP-04} (VLAN~20). \\
+\addlinespace[3pt]
+Tuli (2023), \textit{IJNSA} & Análisis de tráfico y rendimiento en Wireshark & Demostró la eficacia de Wireshark para medir parámetros de red (RTT, pérdida de paquetes, retransmisiones y análisis por capas) e identificar cuellos de botella en redes locales reales. & Guía el protocolo de captura y filtrado (\texttt{arp or icmp}) de la Sección~14 para inspeccionar encabezados Ethernet~II, IPv4 e ICMP en una red local real. \\
+\addlinespace[3pt]
+Mabsali et~al. (2023), \textit{ICIITB / Atlantis Press} & Inspección de paquetes y diagnóstico Wireshark & Comprobó que la disección de paquetes con Wireshark permite detectar tráfico anómalo, escaneos y vulnerabilidades de protocolo en capas inferiores, superando pruebas superficiales de conectividad. & Complementa las pruebas de Packet Tracer permitiendo validar campos reales de trama (MAC, EtherType \texttt{0x0806}/\texttt{0x0800}, TTL) y sustenta recomendaciones de monitoreo clínico. \\
+\addlinespace[3pt]
+Galal et~al. (2022), \textit{IJACSA} & Protocolo ARP y mitigación de envenenamiento & Analizó la naturaleza sin estado (\textit{stateless}) de ARP en redes Ethernet y cómo el broadcast ARP permite ataques de suplantación si no se monitorea la consistencia IP--MAC en switches. & Enmarca los resultados de la Experiencia~4 (ARP Request broadcast / Reply unicast) y motiva nuestras recomendaciones de seguridad L2 (\textit{Dynamic ARP Inspection} y \textit{Port Security}). \\
+\bottomrule
+\end{tabularx}
+\label{tab:literatura}
+\end{table}
+
+Como se desprende de la Tabla~\ref{tab:literatura}, las decisiones de diseño adoptadas en ``Salud \& Vida'' responden a evidencia empírica consolidada: el uso de VLSM optimiza el direccionamiento privado (Okoh et~al., 2024), la segmentación VLAN con \textit{Router-on-a-Stick} confina los dominios de difusión y protege los accesos inalámbricos (Alaiat, 2024; Alhidayah et~al., 2026), la inspección con Wireshark cierra la brecha entre simulación y operación real (Tuli, 2023; Mabsali et~al., 2023), y el análisis de ARP evidencia la necesidad de controles futuros de Capa~2 (Galal et~al., 2022).

@@ -1,0 +1,199 @@
+% ============================================================================
+% SECCIONES 7 A 11: DISEÑO LÓGICO, CAPA DE ENLACE, DOMINIOS DE RED,
+% CAPA DE RED (VLSM) Y TABLA DE DIRECCIONAMIENTO
+% ============================================================================
+
+\section{Diseño Lógico de la Red}
+
+\subsection{Arquitectura Lógica, Dispositivos e Interconexión}
+
+El diseño lógico del Policlínico ``Salud \& Vida'' adopta una arquitectura jerárquica colapsada de dos niveles en Capa~2 (\texttt{SW-CORE} como agregación central y \texttt{SW-ACC-01}/\texttt{SW-ACC-02} en acceso) acoplada a un router de Capa~3 (\texttt{R1-POLICLINICO}) mediante \textbf{Router-on-a-Stick (IEEE~802.1Q)}. La topología modela la totalidad de la infraestructura proyectada en la Unidad~I, totalizando \textbf{56~nodos activos}:
+
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+    \item \textbf{8 Dispositivos Intermediarios:} 1~Router Cisco~2911 (\texttt{R1-POLICLINICO} en U40), 3~Switches Layer~2 Cisco~2960-24TT (\texttt{SW-CORE} en U29, \texttt{SW-ACC-01} en U37 y \texttt{SW-ACC-02} en U33) y 4~Access Points inalámbricos (\texttt{AP-01} en Sala de Espera, \texttt{AP-02} en Pasillo Oeste, \texttt{AP-03} en Pasillo Este y \texttt{AP-04} en Administración).
+    \item \textbf{48 Dispositivos Finales:} 44~equipos finales cableados (37~estaciones modeladas en \texttt{PC-PT} que abarcan PCs médicas/administrativas, 2~estaciones DICOM, 1~analizador bioquímico, 1~Smart~TV de turnos y 12~teléfonos VoIP; 4~impresoras de red \texttt{Printer-PT}; y 3~servidores críticos \texttt{Server-PT} en el MDF) más 4~dispositivos finales inalámbricos representativos (\texttt{MOB-PAC-01}, \texttt{MOB-PAC-02}, \texttt{TAB-MED-01} y \texttt{LAP-ADM-01}) asociados a los tres SSID institucionales.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{diagrama_logico_red_u2.png}
+    \caption{Diagrama lógico oficial de la red LAN del Policlínico ``Salud \& Vida'' S.A.C. (56 nodos, 6 VLANs VLSM sobre \texttt{192.168.10.0/24}, trunks podados 802.1Q y mapa de dominios).}
+    \label{fig:diagrama-logico}
+\end{figure}
+
+\subsection{Justificación Técnica de la Distribución y Capacidad de los Switches}
+
+La distribución de puertos respeta una correspondencia física 1:1 con los paneles de parcheo del Rack~42U (Figura~\ref{fig:puertos-mdf}):
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+    \item \textbf{\texttt{SW-ACC-01} (U37 --- \texttt{PP01}, 24/24 puertos activos):} Conmuta los 24~enlaces del Ala Norte y zona de ingreso (Admisión/Caja, Smart~TV, \texttt{AP-01}, Triaje, Farmacia y Consultorios~01--05). En hardware físico entrega PoE+ (370~W) a 8~teléfonos IP y al \texttt{AP-01}. Su uplink troncal \texttt{Gi0/1} se enlaza con \texttt{SW-CORE Gi0/2} permitiendo únicamente las VLANs~\texttt{10, 20, 30, 99}.
+    \item \textbf{\texttt{SW-ACC-02} (U33 --- \texttt{PP02}, 15/24 puertos activos):} Atiende Consultorios~06--08, Administración/Dirección y tres APs PoE+ (\texttt{AP-02}, \texttt{AP-03}, \texttt{AP-04}). Los 9~puertos restantes (\texttt{Fa0/16--24}) corresponden exactamente a las 8~reservas físicas de la Unidad~I más 1~puerto libre, mantenidos en estado \texttt{shutdown} por seguridad de Capa~2. Su uplink \texttt{Gi0/1} se conecta con \texttt{SW-CORE Fa0/24} con poda estricta a las VLANs~\texttt{10, 20, 99}.
+    \item \textbf{\texttt{SW-CORE} (U29 --- \texttt{PP03}, 9/24 puertos de acceso + 3 trunks):} Recibe directamente los 6~enlaces blindados F/UTP~Cat~6A de Rayos~X y Laboratorio (VLAN~40, \texttt{Fa0/1--6}) y los 3~servidores del MDF (VLAN~50, \texttt{Fa0/7--9}), evitando que las transferencias DICOM (50--300~MB) transiten por los switches de acceso. Su puerto \texttt{Gi0/1} forma el trunk completo (\texttt{10, 20, 30, 40, 50, 99}) hacia \texttt{R1-POLICLINICO Gi0/0}. Los puertos libres \texttt{Fa0/10--23} permanecen apagados administrativamente.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{pt_detalle_mdf_puertos.png}
+    \caption{Mapa exacto 1:1 de puertos por switch (\texttt{SW-CORE}, \texttt{SW-ACC-01}, \texttt{SW-ACC-02}) y conexiones troncales del núcleo MDF en Cisco Packet Tracer.}
+    \label{fig:puertos-mdf}
+\end{figure}
+
+\section{Aplicación de la Capa de Enlace de Datos}
+
+\subsection{Funciones, Encapsulamiento y Estructura de Tramas Ethernet II}
+
+En la red implementada, la Capa de Enlace (subcapas LLC y MAC bajo IEEE~802.3) encapsula cada paquete IPv4 o mensaje ARP en una \textbf{trama Ethernet~II} para su transporte físico sobre cobre UTP~Cat~6 o F/UTP~Cat~6A. Su estructura aplicada a la comunicación clínica (p.~ej., \texttt{PC-RX-01} hacia \texttt{SRV-PACS}) comprende:
+
+\begin{table}[H]
+\centering
+\caption{Estructura de una trama Ethernet II (IEEE 802.3 / 802.1Q) en la red del policlínico}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{} >{\bfseries\raggedright\arraybackslash}p{3.0cm} c X @{}}
+\toprule
+\textbf{Campo} & \textbf{Tamaño} & \textbf{Función Específica en ``Salud \& Vida''} \\
+\midrule
+Preámbulo + SFD & 7~B + 1~B & Sincronización de reloj físico (\texttt{10101010...}) y delimitador de inicio de trama (\texttt{10101011}). Visible en el visor PDU de Packet Tracer; descartado por la NIC antes de Wireshark. \\
+MAC Destino & 6~B (48~bits) & Dirección física del siguiente salto local: unicast de otro equipo en la misma VLAN, unicast de \texttt{R1 Gi0/0} al enrutar inter-VLAN, o broadcast \texttt{FF:FF:FF:FF:FF:FF} en solicitudes ARP. \\
+MAC Origen & 6~B (48~bits) & Dirección física única (OUI + identificador de interfaz) de la NIC transmisora; utilizada por los switches para alimentar dinámicamente sus tablas MAC. \\
+Etiqueta 802.1Q \textit{(solo trunks)} & 4~B & Presente únicamente en los tres enlaces troncales (\texttt{TPID = 0x8100} + \texttt{VID} de 12~bits: 10, 20, 30, 40, 50 o 99) para identificar la VLAN entre \texttt{SW-ACC-01/02}, \texttt{SW-CORE} y \texttt{R1}. \\
+EtherType & 2~B & Identifica el protocolo de capa superior transportado: \texttt{0x0800} para paquetes IPv4 (tráfico EMR, DICOM, ICMP) y \texttt{0x0806} para mensajes ARP. \\
+Datos (Payload) & 46--1500~B & Paquete IPv4 (con segmento TCP/UDP o mensaje ICMP) o mensaje ARP (con relleno \textit{padding} si es menor a 46~B). \\
+FCS (CRC-32) & 4~B & Secuencia de verificación de trama calculada por hardware mediante polinomio CRC-32 para descartar tramas corruptas por ruido EMI. \\
+\bottomrule
+\end{tabularx}
+\label{tab:ethernet-frame}
+\end{table}
+
+\subsection{Direccionamiento MAC, Tipos de Comunicación y Operación de Switches}
+
+Los tres tipos de comunicación de Capa~2 se manifiestan de manera concreta en el policlínico: (a)~\textbf{Unicast} (trama 1:1), empleada en consultas médicas al servidor \texttt{SRV-HCE}, envío de radiografías DICOM a \texttt{SRV-PACS}, respuestas \textit{ARP Reply} y tramas ICMP; (b)~\textbf{Broadcast} (\texttt{FF:FF:FF:FF:FF:FF}), generada en las solicitudes \textit{ARP Request} y confinada por VLAN; y (c)~\textbf{Multicast} (rango \texttt{01:00:5E:xx:xx:xx} para IPv4 o \texttt{01:80:C2:00:00:00} para BPDUs de Spanning Tree Protocol entre \texttt{SW-CORE} y los switches de acceso).
+
+Cada switch Cisco~2960-24TT ejecuta cuatro operaciones deterministas sobre su tabla CAM:
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+    \item \textbf{Aprendizaje (\textit{Learning}):} Al recibir cualquier trama por un puerto (p.~ej., \texttt{PC-C01-01} en \texttt{SW-ACC-01 Fa0/15}), registra la pareja \texttt{(VLAN 10, MAC origen, Fa0/15)} con un tiempo de envejecimiento por defecto de 300~s.
+    \item \textbf{Inundación (\textit{Flooding}):} Si la MAC destino es broadcast (\texttt{FF:FF:FF:FF:FF:FF}) o una unicast aún desconocida en la tabla CAM, el switch replica la trama por todos los demás puertos activos de \textbf{esa misma VLAN} (incluidos los trunks donde dicha VLAN esté permitida), jamás hacia otras VLANs ni por el puerto de ingreso.
+    \item \textbf{Reenvío selectivo (\textit{Forwarding}):} Cuando la MAC destino existe en la tabla CAM asociada a un puerto distinto del de entrada (p.~ej., \texttt{Fa0/17} para \texttt{PC-C02-01}), la trama se conmuta exclusivamente hacia ese puerto.
+    \item \textbf{Filtrado (\textit{Filtering}):} Los demás puertos de la VLAN y todas las VLANs restantes no reciben la trama, protegiendo el ancho de banda y la privacidad del tráfico clínico.
+\end{enumerate}
+
+\subsection{Control de Acceso al Medio y Detección de Errores (CRC-32 / FCS)}
+
+En el segmento cableado de ``Salud \& Vida'', todos los enlaces operan en \textbf{Ethernet conmutado Full-Duplex (100/1000BASE-T)}, donde los pares de transmisión y recepción son independientes y no existe contienda por el medio, eliminando la necesidad operativa del método heredado CSMA/CD. En cambio, las cuatro celdas inalámbricas (\texttt{AP-01} a \texttt{AP-04}) comparten el espectro radioeléctrico (half-duplex) y utilizan \textbf{CSMA/CA (\textit{Carrier Sense Multiple Access with Collision Avoidance})}; para evitar interferencia cocanal entre celdas adyacentes, se asignaron canales no solapados (\texttt{AP-01}: canal~1, \texttt{AP-02}: canal~6, \texttt{AP-03}: canal~11 y \texttt{AP-04}: canal~1).
+
+Para la integridad de trama, IEEE~802.3 utiliza \textbf{CRC-32} en el campo FCS de 4~bytes con el polinomio generador estándar $G_{32}(x) = x^{32}+x^{26}+x^{23}+x^{22}+x^{16}+x^{12}+x^{11}+x^{10}+x^{8}+x^{7}+x^{5}+x^{4}+x^{2}+x+1$. En Rayos~X, aunque el cable F/UTP~Cat~6A bloquea el ruido de 100~kV en Capa~1, el CRC-32 en Capa~2 garantiza que ninguna trama DICOM alterada sea aceptada por \texttt{SRV-PACS}. Dado que Cisco Packet Tracer asigna un FCS simbólico (\texttt{0x00000000}), se demuestra el algoritmo matemático exacto de división módulo~2 (operación XOR) con un generador ilustrativo de grado $r=4$:
+
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+    \item \textbf{Datos ($D$):} \texttt{1101011011} (10~bits) \quad | \quad \textbf{Generador ($G$):} $G(x) = x^4 + x + 1 \rightarrow \texttt{10011}$ (grado $r=4$).
+    \item \textbf{Cálculo del FCS en el emisor (\texttt{PC-RX-01}):} Se añaden $r=4$ ceros al mensaje (\texttt{11010110110000}) y se divide módulo~2 entre \texttt{10011}:
+    \[
+      \texttt{11010110110000} \oplus_{\text{mod }2} \texttt{10011} \implies \text{Residuo (FCS)} = \mathbf{\texttt{1110}}, \quad \text{Trama transmitida } T = \mathbf{\texttt{11010110111110}}.
+    \]
+    \item \textbf{Verificación íntegra en \texttt{SRV-PACS}:} Dividiendo \texttt{11010110111110} entre \texttt{10011} el residuo es \textbf{\texttt{0000}} $\rightarrow$ trama válida, entregada a Capa~3.
+    \item \textbf{Detección ante ruido EMI en Rayos~X:} Si un pulso invierte el 5.$^\circ$ bit (\texttt{1101\underline{1}110111110}), la división entre \texttt{10011} produce residuo \textbf{\texttt{1010}} ($\neq \texttt{0000}$) $\rightarrow$ la NIC descarta silenciosamente la trama en Capa~2 y TCP (Capa~4) solicita su retransmisión íntegra.
+\end{itemize}
+
+\section{Dominios de Red: Colisión y Broadcast}
+
+La correcta diferenciación e inventario cuantitativo de los dominios de colisión y de broadcast constituye un criterio esencial de validación topológica:
+
+\begin{table}[H]
+\centering
+\caption{Conteo y análisis técnico de dominios de colisión y de broadcast en ``Salud \& Vida''}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{} >{\bfseries\raggedright\arraybackslash}p{3.8cm} c X @{}}
+\toprule
+\textbf{Tipo de Dominio} & \textbf{Cantidad} & \textbf{Desglose Exacto y Justificación Técnica} \\
+\midrule
+Dominios de colisión cableados (Full-Duplex) & \textbf{51} & Cada puerto activo de un switch L2 aísla un dominio de colisión independiente. Desglose: 44~enlaces a dispositivos finales cableados + 4~enlaces cableados a los APs (\texttt{AP-01..04}) + 2~enlaces troncales switch--switch (\texttt{SW-CORE} $\leftrightarrow$ \texttt{SW-ACC-01/02}) + 1~enlace troncal switch--router (\texttt{SW-CORE} $\leftrightarrow$ \texttt{R1}) = \textbf{51 dominios cableados} con colisión efectiva nula por operar en Full-Duplex. \\
+\addlinespace[3pt]
+Celdas de contención inalámbrica (WLAN) & \textbf{4} & Los 4~Access Points (\texttt{AP-01} a \texttt{AP-04}) operan en medio aéreo compartido (half-duplex), regulando el acceso mediante CSMA/CA en canales no solapados (1, 6, 11 y 1). \\
+\addlinespace[3pt]
+Dominios de broadcast & \textbf{6} & Los switches L2 no rompen dominios de broadcast por sí mismos; únicamente las VLANs acopladas a interfaces de Capa~3 los delimitan. En el policlínico existen exactamente \textbf{6 dominios de broadcast}, correspondidos 1:1 con las 6~subinterfaces de \texttt{R1-POLICLINICO} (\texttt{Gi0/0.10}, \texttt{.20}, \texttt{.30}, \texttt{.40}, \texttt{.50} y \texttt{.99}). \\
+\bottomrule
+\end{tabularx}
+\label{tab:dominios}
+\end{table}
+
+Frente a una red plana de un único dominio de broadcast donde una solicitud ARP alcanzaría los 48~puertos activos, la segmentación implementada reduce el radio de difusión hasta en un \textbf{87.5\%} para la zona crítica de Rayos~X/Laboratorio (solo 6~puertos en VLAN~40) y un \textbf{93.7\%} para los servidores del MDF (solo 3~puertos en VLAN~50).
+
+\section{Aplicación de los Fundamentos de la Capa de Red}
+
+\subsection{Esquema de Direccionamiento IPv4 y Memoria de Cálculo VLSM}
+
+Se asignó el bloque privado de Clase~C \textbf{\texttt{192.168.10.0/24}} (RFC~1918; 256~direcciones totales) y se aplicó \textbf{VLSM} ordenando las áreas funcionales de mayor a menor demanda proyectada (incluyendo holgura para clientes inalámbricos y crecimiento), bajo política de \textbf{direccionamiento IPv4 estático} para máxima trazabilidad en auditorías clínicas y pruebas experimentales:
+
+\begin{table}[H]
+\centering
+\caption{Memoria de cálculo VLSM sobre el bloque \texttt{192.168.10.0/24} (Policlínico ``Salud \& Vida'')}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} c >{\raggedright\arraybackslash}X c c c c c c @{}}
+\toprule
+\textbf{VLAN} & \textbf{Área / Función} & \textbf{Prefijo / Máscara} & \textbf{Red} & \textbf{Gateway (\texttt{R1})} & \textbf{Rango Útil} & \textbf{Broadcast} & \textbf{Hosts} \\
+\midrule
+\textbf{10} & Área Médica (C01--C08, Triaje, AP-02/03) & \texttt{/26} (\texttt{.192}) & \texttt{.0}   & \texttt{.1}   & \texttt{.1 -- .62}    & \texttt{.63}  & \textbf{62} \\
+\textbf{20} & Admisión, Caja, Farmacia, Admin, TV, AP-04 & \texttt{/27} (\texttt{.224}) & \texttt{.64}  & \texttt{.65}  & \texttt{.65 -- .94}   & \texttt{.95}  & \textbf{30} \\
+\textbf{30} & WLAN Pacientes (Espera: AP-01 + móviles) & \texttt{/27} (\texttt{.224}) & \texttt{.96}  & \texttt{.97}  & \texttt{.97 -- .126}  & \texttt{.127} & \textbf{30} \\
+\textbf{40} & Diagnóstico Crítico (Rayos~X y Laboratorio) & \texttt{/28} (\texttt{.240}) & \texttt{.128} & \texttt{.129} & \texttt{.129 -- .142} & \texttt{.143} & \textbf{14} \\
+\textbf{50} & Servidores MDF (HCE, PACS, NAS) & \texttt{/28} (\texttt{.240}) & \texttt{.144} & \texttt{.145} & \texttt{.145 -- .158} & \texttt{.159} & \textbf{14} \\
+\textbf{99} & Gestión de Infraestructura (SVIs Switches) & \texttt{/29} (\texttt{.248}) & \texttt{.160} & \texttt{.161} & \texttt{.161 -- .166} & \texttt{.167} & \textbf{6} \\
+\midrule
+--- & \textit{Espacio libre para expansión futura} & --- & \multicolumn{4}{c}{\texttt{192.168.10.168} -- \texttt{192.168.10.255} (34.4\% disponible)} & \textit{88 IPs} \\
+\bottomrule
+\end{tabularx}
+\label{tab:vlsm}
+\end{table}
+
+\textbf{Verificación matemática:} Para cada prefijo $/p$, el tamaño de bloque es $2^{32-p}$ y los hosts utilizables son $2^{32-p}-2$: VLAN~10 ($2^6-2=62$, salto 64), VLAN~20 y 30 ($2^5-2=30$, salto 32), VLAN~40 y 50 ($2^4-2=14$, salto 16) y VLAN~99 ($2^3-2=6$, salto 8). El consumo total es de $64+32+32+16+16+8 = \mathbf{168\text{ direcciones}}$ (65.6\% del \texttt{/24}) con cero solapamientos y 88~direcciones contiguas reservadas.
+
+\subsection{Puerta de Enlace Predeterminada, Protocolo ARP e ICMP}
+
+Cuando una estación clínica ejecuta la operación lógica $\text{IP}_{\text{destino}} \land \text{Máscara}$ y comprueba que el resultado difiere de su propia subred (p.~ej., \texttt{PC-LAB-01} en \texttt{192.168.10.133/28} comunicándose con \texttt{PC-TRI-01} en \texttt{192.168.10.10/26}), envía la trama hacia la dirección MAC de su \textbf{puerta de enlace predeterminada} (\texttt{192.168.10.129}, subinterfaz \texttt{Gi0/0.40} de \texttt{R1-POLICLINICO}). El router desencapsula la etiqueta 802.1Q, consulta su tabla de rutas directamente conectadas, decrementa en 1 el campo \textbf{TTL} ($128 \rightarrow 127$), reencapsula con etiqueta VLAN~10 y reenvía el paquete por \texttt{Gi0/0.10}.
+
+Previamente a cualquier envío IPv4 sobre Ethernet, si la MAC del destino local (o del gateway) no está en caché, el host ejecuta \textbf{ARP} (\textit{ARP Request} broadcast con \texttt{Opcode=1} y \textit{ARP Reply} unicast con \texttt{Opcode=2}). Finalmente, las pruebas de conectividad extremo a extremo se verifican con \textbf{ICMP} (\texttt{ping} mediante \textit{Echo Request} Tipo~8 / \textit{Echo Reply} Tipo~0, y \texttt{tracert} para auditar el salto de Capa~3 por \texttt{R1}).
+
+\section{Tabla de Direccionamiento}
+
+La Tabla~\ref{tab:dir-intermediarios} detalla las interfaces de Capa~3 y gestión de los dispositivos intermediarios del MDF, y la Tabla~\ref{tab:dir-resumen} consolida el direccionamiento de los 48~dispositivos finales por subred (el inventario unitario completo de los 56~nodos con su puerto físico exacto y etiqueta TIA-606 figura en el \textbf{Anexo~B}).
+
+\begin{table}[H]
+\centering
+\caption{Tabla de direccionamiento de dispositivos intermediarios (MDF Rack 42U)}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} l l l X c c c @{}}
+\toprule
+\textbf{Dispositivo} & \textbf{Modelo PT} & \textbf{Interfaz} & \textbf{Rol / VLAN} & \textbf{Dirección IPv4} & \textbf{Máscara} & \textbf{Gateway} \\
+\midrule
+\texttt{R1-POLICLINICO} & Cisco 2911 & \texttt{Gi0/0.10} & Gateway VLAN 10 (Área Médica) & \texttt{192.168.10.1}   & \texttt{255.255.255.192} & N/A \\
+\texttt{R1-POLICLINICO} & Cisco 2911 & \texttt{Gi0/0.20} & Gateway VLAN 20 (Adm./Farm.) & \texttt{192.168.10.65}  & \texttt{255.255.255.224} & N/A \\
+\texttt{R1-POLICLINICO} & Cisco 2911 & \texttt{Gi0/0.30} & Gateway VLAN 30 (Pacientes)   & \texttt{192.168.10.97}  & \texttt{255.255.255.224} & N/A \\
+\texttt{R1-POLICLINICO} & Cisco 2911 & \texttt{Gi0/0.40} & Gateway VLAN 40 (Rayos~X/Lab) & \texttt{192.168.10.129} & \texttt{255.255.255.240} & N/A \\
+\texttt{R1-POLICLINICO} & Cisco 2911 & \texttt{Gi0/0.50} & Gateway VLAN 50 (Servidores)  & \texttt{192.168.10.145} & \texttt{255.255.255.240} & N/A \\
+\texttt{R1-POLICLINICO} & Cisco 2911 & \texttt{Gi0/0.99} & Gateway VLAN 99 (Gestión)     & \texttt{192.168.10.161} & \texttt{255.255.255.248} & N/A \\
+\midrule
+\texttt{SW-CORE}        & 2960-24TT  & \texttt{Vlan99}   & SVI Gestión Núcleo (U29)      & \texttt{192.168.10.162} & \texttt{255.255.255.248} & \texttt{.161} \\
+\texttt{SW-ACC-01}      & 2960-24TT  & \texttt{Vlan99}   & SVI Gestión Acceso 01 (U37)   & \texttt{192.168.10.163} & \texttt{255.255.255.248} & \texttt{.161} \\
+\texttt{SW-ACC-02}      & 2960-24TT  & \texttt{Vlan99}   & SVI Gestión Acceso 02 (U33)   & \texttt{192.168.10.164} & \texttt{255.255.255.248} & \texttt{.161} \\
+\texttt{AP-01..AP-04}   & AP-PT      & \texttt{Port 0/1} & Puentes L2 Wi-Fi (V30/V10/V20)& \textit{Puente L2}      & ---                      & --- \\
+\bottomrule
+\end{tabularx}
+\label{tab:dir-intermediarios}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Resumen consolidado de direccionamiento de los 48 dispositivos finales (44 cableados + 4 WLAN)}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} c >{\raggedright\arraybackslash}p{3.1cm} X c c c @{}}
+\toprule
+\textbf{VLAN} & \textbf{Subgrupo / Ambientes} & \textbf{Equipos Asignados (Hostnames)} & \textbf{Switch / Puertos} & \textbf{Rango IPv4} & \textbf{Máscara / GW} \\
+\midrule
+\textbf{10} & Triaje y C01--C05 (13) & \texttt{PC-TRI-01..02}, \texttt{VOIP-TRI-01}, \texttt{PC/VOIP-C01..C05} & \texttt{SW-ACC-01} \texttt{Fa0/9--11, 15--24} & \texttt{.10 -- .22} & \texttt{/26} | \texttt{.1} \\
+\textbf{10} & C06--C08 + WLAN Méd. (7) & \texttt{PC/VOIP-C06..C08} + \texttt{TAB-MED-01} (vía \texttt{AP-02/03}) & \texttt{SW-ACC-02} \texttt{Fa0/1--6, 14--15} & \texttt{.23 -- .28}, \texttt{.40} & \texttt{/26} | \texttt{.1} \\
+\textbf{20} & Recepción, TV, Farmacia (10) & \texttt{PC-ADM-01..02}, \texttt{PC-CAJ-01}, \texttt{PRN-REC-01}, \texttt{VOIP}, \texttt{TV-ESP-01}, \texttt{PC/PRN-FAR} & \texttt{SW-ACC-01} \texttt{Fa0/1--7, 12--14} & \texttt{.66 -- .75} & \texttt{/27} | \texttt{.65} \\
+\textbf{20} & Admin, Dir. + WLAN (7) & \texttt{PC-GER-01..03}, \texttt{PC-DIR-04}, \texttt{PRN/VOIP-GER-01} + \texttt{LAP-ADM-01} (vía \texttt{AP-04}) & \texttt{SW-ACC-02} \texttt{Fa0/7--13} & \texttt{.76 -- .81}, \texttt{.85} & \texttt{/27} | \texttt{.65} \\
+\textbf{30} & WLAN Pacientes Espera (2) & \texttt{MOB-PAC-01} (\texttt{Smartphone-PT}), \texttt{MOB-PAC-02} (\texttt{Laptop-PT}) vía \texttt{AP-01} & \texttt{SW-ACC-01} \texttt{Fa0/8} & \texttt{.100 -- .101} & \texttt{/27} | \texttt{.97} \\
+\textbf{40} & Rayos~X y Laboratorio (6) & \texttt{PC-RX-01..02}, \texttt{PRN-RX-01}, \texttt{PC-LAB-01..02}, \texttt{ANA-LAB-01} & \texttt{SW-CORE} \texttt{Fa0/1--6} & \texttt{.130 -- .135} & \texttt{/28} | \texttt{.129} \\
+\textbf{50} & Servidores MDF (3) & \texttt{SRV-HCE} (\texttt{.146}), \texttt{SRV-PACS} (\texttt{.147}), \texttt{SRV-NAS} (\texttt{.148}) & \texttt{SW-CORE} \texttt{Fa0/7--9} & \texttt{.146 -- .148} & \texttt{/28} | \texttt{.145} \\
+\bottomrule
+\end{tabularx}
+\label{tab:dir-resumen}
+\end{table}

@@ -17,7 +17,8 @@ Para garantizar la coherencia estricta entre la infraestructura física diseñad
   * `PP01` (U39, 24p UTP Cat 6) → **`SW-ACC-01` (U37):** 24 enlaces activos (100% ocupación activa; Ala Norte y accesos).
   * `PP02` (U35, 24p UTP Cat 6) → **`SW-ACC-02` (U33):** 15 enlaces activos (Ala Sur, Administración y APs) + 8 reservas físicas + 1 puerto libre.
   * `PP03` (U31, 24p F/UTP Cat 6A Blindado) → **`SW-CORE` (U29):** 9 enlaces críticos Cat 6A (3 Rayos X DICOM + 3 Laboratorio Clínico + 3 Servidores MDF: `SRV-HCE`, `SRV-PACS`, `SRV-NAS`), ubicados físicamente justo encima del `SW-CORE` en el rack, además de los uplinks troncales hacia `SW-ACC-01`, `SW-ACC-02` y `R1-POLICLINICO`.
-  * **Total verificado:** $24 + 15 + 9 = \mathbf{48\text{ dispositivos activos}}$ (exactamente igual a la matriz de requerimientos de la Unidad I).
+  * **Total verificado de enlaces de acceso:** $24 + 15 + 9 = \mathbf{48\text{ puertos de acceso activos}}$ (**44 dispositivos finales cableados + 4 Access Points Wi-Fi 6 intermediarios**, exactamente igual a la matriz de requerimientos de la Unidad I). Al sumar **4 clientes inalámbricos representativos** asociados a los APs, la topología lógica modela **48 dispositivos finales + 8 dispositivos intermediarios (1 Router + 3 Switches + 4 APs) = 56 nodos**.
+  * **Saneamiento de etiquetas TIA-606 y modelado en simulador:** (a) Se corrigieron los códigos TIA-606 duplicados entre Recepción (`PP01-01/02`: `ADM-D1/D2`) y Administración General (`PP02-07/08`, renombrados a `GER-D1..D3`, `DIR-D4`, `GER-PRN`, `GER-VOIP`, `GER-AP04`); (b) Debido a que el modelo Cisco `2960-24TT` en Packet Tracer dispone de 2 puertos Gigabit (`Gi0/1–Gi0/2`), el tercer enlace troncal de `SW-CORE` hacia `SW-ACC-02` se modela en `Fa0/24 ↔ Gi0/1` (en la planta física U1 ambos uplinks corresponden a SFP+ 10G).
 
 ---
 
@@ -75,7 +76,7 @@ flowchart TB
 
 | Tipo de Dominio | Cantidad en *"Salud & Vida"* | Fundamento Técnico Aplicado al Proyecto |
 |:---|:---:|:---|
-| **Dominios de Colisión (red cableada)** | **51 dominios** independientes | Cada puerto activo de un switch Layer 2 en modo **Full-Duplex** (IEEE 802.3ab) crea un dominio de colisión independiente (punto a punto). Conteo: **48** enlaces de dispositivos finales + **2** uplinks troncales (`SW-CORE` ↔ `SW-ACC-01` y `SW-ACC-02`) + **1** enlace troncal (`SW-CORE` ↔ `R1`) = **51 dominios de colisión** con colisiones nulas en operación Full-Duplex. |
+| **Dominios de Colisión (red cableada)** | **51 dominios** independientes | Cada puerto activo de un switch Layer 2 en modo **Full-Duplex** (IEEE 802.3ab) conforma un dominio de colisión independiente (enlace punto a punto sin colisiones). Conteo: **44** enlaces hacia dispositivos finales cableados + **4** enlaces cableados hacia los Access Points + **2** uplinks troncales (`SW-CORE` ↔ `SW-ACC-01` y `SW-ACC-02`) + **1** enlace troncal (`SW-CORE` ↔ `R1`) = **51 dominios de colisión cableados**. |
 | **Dominios de Colisión / Contención (WLAN)** | **4 celdas WLAN** (`AP-01` a `AP-04`) | Cada Access Point comparte el medio radioeléctrico (half-duplex) entre sus clientes asociados, gestionando el acceso al medio mediante **CSMA/CA** (IEEE 802.11ax). |
 | **Dominios de Broadcast** | **6 dominios** independientes | Los switches **no** segmentan dominios de broadcast por sí solos (inundan `FF:FF:FF:FF:FF:FF` dentro de la misma VLAN). Al segmentar en **6 VLANs** delimitadas por las **6 subinterfaces de Capa 3** del Router `R1` (`Gi0/0.10`, `.20`, `.30`, `.40`, `.50`, `.99`), se confina el tráfico broadcast (como solicitudes ARP) exclusivamente a su subred funcional. |
 
@@ -133,7 +134,7 @@ flowchart TB
 
 ---
 
-### 5.2. Los 48 Dispositivos Finales Activos (Trazabilidad Completa con U1)
+### 5.2. Los 48 Enlaces de Acceso Activos (44 Dispositivos Finales Cableados + 4 APs Intermediarios) y 4 Clientes WLAN — Trazabilidad Completa con U1
 
 #### A. VLAN 10 — Área Médica (`192.168.10.0/26` | Máscara `255.255.255.192` | Gateway `192.168.10.1`) — 21 enlaces activos
 
@@ -231,8 +232,10 @@ flowchart TB
 enable
 configure terminal
 hostname R1-POLICLINICO
+no ip domain-lookup
 
 interface GigabitEthernet0/0
+ description TRUNK_8021Q_A_SW-CORE_GI0/1
  no shutdown
  exit
 
@@ -281,6 +284,7 @@ write memory
 enable
 configure terminal
 hostname SW-CORE
+no ip domain-lookup
 
 vlan 10
  name AREA_MEDICA
@@ -297,20 +301,27 @@ vlan 99
 exit
 
 interface vlan 99
+ description SVI_GESTION_SW-CORE
  ip address 192.168.10.162 255.255.255.248
  no shutdown
 exit
 ip default-gateway 192.168.10.161
 
-! Enlaces Troncales (R1, SW-ACC-01, SW-ACC-02)
-interface range GigabitEthernet0/1 - 2
+! Enlaces Troncales podados por VLAN (R1, SW-ACC-01, SW-ACC-02)
+interface GigabitEthernet0/1
+ description TRUNK_A_R1-POLICLINICO_GI0/0
  switchport mode trunk
  switchport trunk allowed vlan 10,20,30,40,50,99
 exit
-interface FastEthernet0/24
- description TRUNK_A_SW-ACC-02
+interface GigabitEthernet0/2
+ description TRUNK_A_SW-ACC-01_GI0/1
  switchport mode trunk
- switchport trunk allowed vlan 10,20,30,40,50,99
+ switchport trunk allowed vlan 10,20,30,99
+exit
+interface FastEthernet0/24
+ description TRUNK_A_SW-ACC-02_GI0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20,99
 exit
 
 ! Puertos Acceso PP03: Rayos X y Laboratorio (VLAN 40)
@@ -319,12 +330,38 @@ interface range FastEthernet0/1 - 6
  switchport access vlan 40
  spanning-tree portfast
 exit
+interface FastEthernet0/1
+ description R1-PP3-P01_PC-RX-01_DICOM1
+interface FastEthernet0/2
+ description R1-PP3-P02_PC-RX-02_DICOM2
+interface FastEthernet0/3
+ description R1-PP3-P03_PRN-RX-01
+interface FastEthernet0/4
+ description R1-PP3-P04_PC-LAB-01
+interface FastEthernet0/5
+ description R1-PP3-P05_PC-LAB-02
+interface FastEthernet0/6
+ description R1-PP3-P06_ANA-LAB-01
+exit
 
 ! Puertos Acceso PP03: Servidores MDF (VLAN 50)
 interface range FastEthernet0/7 - 9
  switchport mode access
  switchport access vlan 50
  spanning-tree portfast
+exit
+interface FastEthernet0/7
+ description R1-PP3-P07_SRV-HCE
+interface FastEthernet0/8
+ description R1-PP3-P08_SRV-PACS
+interface FastEthernet0/9
+ description R1-PP3-P09_SRV-NAS
+exit
+
+! Seguridad L2: puertos libres de PP03 apagados administrativamente
+interface range FastEthernet0/10 - 23
+ description PUERTO_LIBRE_PP03
+ shutdown
 exit
 
 end
@@ -336,6 +373,7 @@ write memory
 enable
 configure terminal
 hostname SW-ACC-01
+no ip domain-lookup
 
 vlan 10
  name AREA_MEDICA
@@ -348,15 +386,20 @@ vlan 99
 exit
 
 interface vlan 99
+ description SVI_GESTION_SW-ACC-01
  ip address 192.168.10.163 255.255.255.248
  no shutdown
 exit
 ip default-gateway 192.168.10.161
 
 interface GigabitEthernet0/1
- description TRUNK_A_SW-CORE
+ description TRUNK_A_SW-CORE_GI0/2
  switchport mode trunk
  switchport trunk allowed vlan 10,20,30,99
+exit
+interface GigabitEthernet0/2
+ description UPLINK_RESERVA
+ shutdown
 exit
 
 ! Recepcion, Caja, TV Espera y Farmacia (VLAN 20)
@@ -373,6 +416,7 @@ exit
 
 ! AP-01 Sala de Espera (VLAN 30)
 interface FastEthernet0/8
+ description R1-PP1-P08_AP-01_PACIENTES
  switchport mode access
  switchport access vlan 30
  spanning-tree portfast
@@ -399,6 +443,7 @@ write memory
 enable
 configure terminal
 hostname SW-ACC-02
+no ip domain-lookup
 
 vlan 10
  name AREA_MEDICA
@@ -409,15 +454,20 @@ vlan 99
 exit
 
 interface vlan 99
+ description SVI_GESTION_SW-ACC-02
  ip address 192.168.10.164 255.255.255.248
  no shutdown
 exit
 ip default-gateway 192.168.10.161
 
 interface GigabitEthernet0/1
- description TRUNK_A_SW-CORE
+ description TRUNK_A_SW-CORE_FA0/24
  switchport mode trunk
  switchport trunk allowed vlan 10,20,99
+exit
+interface GigabitEthernet0/2
+ description UPLINK_RESERVA
+ shutdown
 exit
 
 ! Consultorios 06 al 08 y AP-02 / AP-03 Medicos (VLAN 10)
@@ -437,6 +487,12 @@ interface range FastEthernet0/7 - 13
  switchport mode access
  switchport access vlan 20
  spanning-tree portfast
+exit
+
+! Seguridad L2: 8 reservas fisicas U1 + 1 puerto libre apagados
+interface range FastEthernet0/16 - 24
+ description RESERVA_FISICA_PP02_U1
+ shutdown
 exit
 
 end

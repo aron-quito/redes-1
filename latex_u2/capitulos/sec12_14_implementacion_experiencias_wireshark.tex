@@ -1,0 +1,153 @@
+% ============================================================================
+% SECCIONES 12 A 14: IMPLEMENTACIÓN, EXPERIMENTACIÓN (7 EXPERIENCIAS) Y
+% ANÁLISIS DE TRÁFICO MEDIANTE WIRESHARK
+% ============================================================================
+
+\section{Implementación y Configuración en el Simulador}
+
+La topología lógica fue implementada en \textbf{Cisco Packet Tracer~9.0.1} bajo el entregable \texttt{policlinico\_salud\_vida\_u2.pkt}. Para garantizar precisión sin errores de cableado o tipografía en los 56~nodos, el despliegue siguió un procedimiento reproducible en cuatro etapas:
+
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+    \item \textbf{Despliegue automatizado mediante Scripting oficial (\texttt{PTBuilder}):} Utilizando el motor oficial de módulos de script de Packet Tracer (\textit{Extensions $\rightarrow$ Scripting $\rightarrow$ Configure PT Script Modules}), se ejecutó el script \texttt{01\_policlinico\_salud\_vida\_u2\_builder.js}, creando los 56~equipos con distribución espacial limpia (espaciado mínimo de 120~px sin superposición), los 51~enlaces físicos exactos (\textit{Copper Straight-Through} para acceso/router y \textit{Copper Cross-Over} para enlaces switch--switch) y la sustitución automática de NIC Ethernet por módulo inalámbrico \texttt{Linksys-WPC300N} en las laptops \texttt{MOB-PAC-02} y \texttt{LAP-ADM-01}.
+    \item \textbf{Configuración Cisco IOS endurecida (Hardening L2/L3):} Se configuraron las 6~subinterfaces 802.1Q en \texttt{R1-POLICLINICO}, las VLANs y SVIs de gestión (VLAN~99) en los tres switches, \texttt{spanning-tree portfast} en los 48~puertos de acceso, etiquetas \texttt{description} con código TIA-606 en cada puerto, comando \texttt{no ip domain-lookup}, poda estricta de VLANs permitidas en cada trunk de \texttt{SW-CORE} y apagado administrativo (\texttt{shutdown}) de los puertos de reserva (\texttt{SW-ACC-02 Fa0/16--24}, \texttt{SW-CORE Fa0/10--23} y uplinks \texttt{Gi0/2} sin uso).
+    \item \textbf{Asociación inalámbrica por SSID y canal no solapado:} Se configuró \texttt{Port~1} en los cuatro \texttt{AP-PT} (\texttt{AP-01}: \texttt{Salud\_Pacientes} canal~1; \texttt{AP-02}: \texttt{Salud\_Clinica} canal~6; \texttt{AP-03}: \texttt{Salud\_Clinica} canal~11; \texttt{AP-04}: \texttt{Salud\_Admin} canal~1) y se verificó la asociación inalámbrica e IP/Gateway estáticos en los 4~clientes móviles.
+    \item \textbf{Auditoría programática en vivo y pruebas base:} Mediante el script auditor \texttt{02\_verificar\_topologia\_en\_pt.js} ejecutado sobre el motor IPC de Packet Tracer, se validaron \textbf{56/56 dispositivos}, \textbf{51/51 enlaces cableados} y \textbf{0 hallazgos} en direcciones IPv4 y puertas de enlace. Posteriormente se verificó el enrutamiento inter-VLAN con \texttt{ping 192.168.10.10} desde \texttt{PC-LAB-01}, obteniendo respuestas exitosas (\texttt{time<1ms}, \texttt{TTL=127}) tras la resolución ARP inicial.
+\end{enumerate}
+
+\evidenciacaptura{pt_topologia_completa.png}{Captura general del lienzo de Cisco Packet Tracer 9.0.1 con los 56 equipos y 51 enlaces en verde + auditoría 100\% aprobada.}{Implementación verificada de la red LAN del Policlínico ``Salud \& Vida'' en Cisco Packet Tracer 9.0.1.}
+
+\section{Experimentación y Análisis del Funcionamiento de la Red}
+
+Para demostrar experimentalmente los mecanismos de Capa~2 y Capa~3 se seleccionó un conjunto representativo de diez nodos cubriendo todas las VLANs operativas (\texttt{PC-C01-01}, \texttt{PC-C02-01}, \texttt{PC-TRI-01}, \texttt{PC-C06-01} en VLAN~10; \texttt{PC-ADM-01}, \texttt{PC-CAJ-01} en VLAN~20; \texttt{PC-LAB-01}, \texttt{PC-RX-01} en VLAN~40; y \texttt{SRV-HCE}, \texttt{SRV-PACS} en VLAN~50). A continuación se documentan las \textbf{siete experiencias obligatorias}.
+
+% --- EXP 1 ---
+\subsection{Experiencia 1: Comunicación entre Dos Dispositivos de una Misma Red}
+
+\begin{itemize}[leftmargin=*, itemsep=1.5pt]
+    \item \textbf{Objetivo:} Comprobar el proceso de encapsulamiento descendente (Capas 3 $\rightarrow$ 2 $\rightarrow$ 1), desencapsulamiento ascendente y conmutación directa en Capa~2 sin intervención del router dentro de una misma subred.
+    \item \textbf{Escenario inicial:} \texttt{PC-C01-01} (\texttt{192.168.10.13/26}, \texttt{SW-ACC-01 Fa0/15}) y \texttt{PC-C02-01} (\texttt{192.168.10.15/26}, \texttt{SW-ACC-01 Fa0/17}), ambos en VLAN~10 (Área Médica, red \texttt{192.168.10.0/26}).
+    \item \textbf{Resultado esperado:} Al verificar mediante operación AND que ambos hosts comparten la subred \texttt{192.168.10.0/26}, la trama ICMP viaja únicamente \texttt{PC-C01-01} $\leftrightarrow$ \texttt{SW-ACC-01} $\leftrightarrow$ \texttt{PC-C02-01} sin subir a \texttt{SW-CORE} ni a \texttt{R1-POLICLINICO}, con \texttt{TTL=128}.
+    \item \textbf{Procedimiento:} Se ejecutó un \texttt{ping 192.168.10.15} en modo \textit{Realtime}; luego en modo \textit{Simulation} (filtros \texttt{ICMP} y \texttt{ARP}) se envió un \textit{Simple PDU} entre ambos equipos avanzando con \textit{Capture/Forward} e inspeccionando la pestaña \textit{OSI Model}.
+    \item \textbf{Evidencias obtenidas:} Capturas del recorrido local y detalle de encapsulamiento OSI (Figura~\ref{fig:exp1}).
+    \item \textbf{Resultado observado:} Estado PDU \textit{Successful}; conmutación directa entre \texttt{Fa0/15} y \texttt{Fa0/17} en \texttt{SW-ACC-01}, con 0\% de pérdida de paquetes (\texttt{TTL=128}) y sin tráfico hacia el enlace troncal \texttt{Gi0/1}.
+    \item \textbf{Análisis e interpretación:} Se valida que el tráfico horizontal entre consultorios médicos del Ala Norte permanece confinado en el switch de acceso, preservando el ancho de banda del núcleo MDF para tráfico crítico hacia servidores.
+\end{itemize}
+
+\evidenciacaptura{exp1_01_recorrido_pdu.png}{Captura del recorrido PDU en Simulation Mode (PC-C01-01 <-> SW-ACC-01 <-> PC-C02-01) y ventana OSI Model.}{Experiencia 1: Encapsulamiento OSI y conmutación local intra-VLAN en \texttt{SW-ACC-01}. \label{fig:exp1}}
+
+% --- EXP 2 ---
+\subsection{Experiencia 2: Consulta de la Tabla MAC Antes y Después de Generar Tráfico}
+
+\begin{itemize}[leftmargin=*, itemsep=1.5pt]
+    \item \textbf{Objetivo:} Evidenciar el aprendizaje dinámico de direcciones MAC (\textit{MAC Address Learning}) en la tabla CAM de \texttt{SW-ACC-01}.
+    \item \textbf{Escenario inicial:} \texttt{SW-ACC-01} con tabla MAC dinámica limpia y terminales \texttt{PC-C01-01} (\texttt{Fa0/15}) y \texttt{PC-C02-01} (\texttt{Fa0/17}) en VLAN~10.
+    \item \textbf{Resultado esperado:} Inicialmente \texttt{show mac address-table dynamic} no muestra registros en \texttt{Fa0/15} ni \texttt{Fa0/17}; tras generar tráfico ICMP, ambas direcciones MAC aparecen registradas dinámicamente asociadas a VLAN~10 y sus respectivos puertos físicos.
+    \item \textbf{Procedimiento:} En CLI de \texttt{SW-ACC-01} se ejecutó \texttt{clear mac address-table dynamic} seguido de \texttt{show mac address-table dynamic} (captura \textit{antes}); desde \texttt{PC-C01-01} se lanzó \texttt{ping 192.168.10.15} y se repitió \texttt{show mac address-table dynamic} (captura \textit{después}).
+    \item \textbf{Evidencias obtenidas:} Salidas CLI comparativas antes y después del tráfico (Figura~\ref{fig:exp2}).
+    \item \textbf{Resultado observado:} La tabla pasó de 0~entradas activas en los puertos de prueba a registrar las dos direcciones MAC dinámicas exactas vinculadas a \texttt{VLAN 10 / Fa0/15} y \texttt{VLAN 10 / Fa0/17}.
+    \item \textbf{Análisis e interpretación:} El switch construye su tabla inspeccionando siempre la \textbf{MAC de origen} de cada trama entrante. Este aprendizaje dinámico (con temporizador de 300~s) permite reubicar estaciones clínicas en el policlínico sin reconfigurar tablas estáticas.
+\end{itemize}
+
+\evidenciacaptura{exp2_02_mac_despues.png}{Captura CLI de SW-ACC-01 mostrando show mac address-table dynamic antes (vacía) y después del ping (Fa0/15 y Fa0/17 en VLAN 10).}{Experiencia 2: Aprendizaje dinámico de direcciones MAC en la tabla CAM de \texttt{SW-ACC-01}. \label{fig:exp2}}
+
+% --- EXP 3 ---
+\subsection{Experiencia 3: Envío de Trama Unicast con Destino Inicialmente Desconocido}
+
+\begin{itemize}[leftmargin=*, itemsep=1.5pt]
+    \item \textbf{Objetivo:} Demostrar la inundación de tramas unicast desconocidas (\textit{Unknown Unicast Flooding}), su confinamiento por VLAN y la transición al reenvío selectivo (\textit{forwarding}) tras el aprendizaje.
+    \item \textbf{Escenario inicial:} \texttt{PC-C01-01} conserva la MAC de \texttt{PC-C02-01} en su caché ARP (garantizando envío unicast directo), mientras la tabla MAC de \texttt{SW-ACC-01} se vacía con \texttt{clear mac address-table dynamic}.
+    \item \textbf{Resultado esperado:} En el primer envío, \texttt{SW-ACC-01} inunda la trama por todos los puertos de \textbf{VLAN~10} (incluidos Triaje, Consultorios 02--05, VoIP de VLAN~10 y trunk \texttt{Gi0/1}), excepto \texttt{Fa0/15} y sin invadir VLAN~20 ni VLAN~30. En el segundo envío, la trama se reenvía únicamente a \texttt{Fa0/17}.
+    \item \textbf{Procedimiento:} Tras un \texttt{ping -n 1} previo para poblar ARP, se limpió la tabla MAC de \texttt{SW-ACC-01}, se activó \textit{Simulation Mode} (filtro \texttt{ICMP}) y se enviaron dos \textit{Simple PDU} consecutivos de \texttt{PC-C01-01} a \texttt{PC-C02-01}.
+    \item \textbf{Evidencias obtenidas:} Capturas del \textit{flooding} confinado a VLAN~10 y del posterior reenvío directo (Figura~\ref{fig:exp3}).
+    \item \textbf{Resultado observado:} Los hosts de VLAN~10 distintos al destino descartaron la primera trama (marca roja) mientras solo \texttt{PC-C02-01} respondió; VLAN~20 y VLAN~30 permanecieron aisladas. El segundo PDU viajó exclusivamente por \texttt{Fa0/15} $\rightarrow$ \texttt{Fa0/17}.
+    \item \textbf{Análisis e interpretación:} El experimento confirma tanto el mecanismo de respaldo ante MAC desconocida como la eficacia de la segmentación IEEE~802.1Q: el \textit{flooding} jamás afecta a Recepción, Farmacia ni Rayos~X.
+\end{itemize}
+
+\evidenciacaptura{exp3_01_inundacion_vlan10.png}{Captura en Simulation Mode mostrando inundación unicast únicamente en VLAN 10 y posterior reenvío selectivo a PC-C02-01.}{Experiencia 3: Inundación selectiva por VLAN (\textit{Unknown Unicast Flooding}) y filtrado posterior en \texttt{SW-ACC-01}. \label{fig:exp3}}
+
+% --- EXP 4 ---
+\subsection{Experiencia 4: Análisis de una Solicitud y Respuesta ARP}
+
+\begin{itemize}[leftmargin=*, itemsep=1.5pt]
+    \item \textbf{Objetivo:} Verificar la resolución dinámica de direcciones IPv4 a direcciones MAC mediante el protocolo ARP, contrastando la solicitud broadcast frente a la respuesta unicast.
+    \item \textbf{Escenario inicial:} \texttt{PC-ADM-01} (\texttt{192.168.10.66/27}, Recepción) y \texttt{PC-CAJ-01} (\texttt{192.168.10.68/27}, Caja), ambos en VLAN~20 sobre \texttt{SW-ACC-01}, con tabla ARP de \texttt{PC-ADM-01} vaciada (\texttt{arp -d}).
+    \item \textbf{Resultado esperado:} \texttt{PC-ADM-01} genera un \textit{ARP Request} broadcast (\texttt{FFFF.FFFF.FFFF}, EtherType \texttt{0x0806}, \texttt{Opcode 0x0001}) limitado a VLAN~20; solo \texttt{PC-CAJ-01} responde con un \textit{ARP Reply} unicast (\texttt{Opcode 0x0002}) actualizando \texttt{arp -a}.
+    \item \textbf{Procedimiento:} Se ejecutó \texttt{arp -d} y \texttt{arp -a} (\textit{No ARP Entries Found}) en \texttt{PC-ADM-01}; en modo \textit{Simulation} (filtros \texttt{ARP}, \texttt{ICMP}) se envió un \textit{Simple PDU} hacia \texttt{PC-CAJ-01}, inspeccionando \textit{Outbound/Inbound PDU Details} y verificando finalmente \texttt{arp -a}.
+    \item \textbf{Evidencias obtenidas:} Detalles PDU del \textit{ARP Request}, \textit{ARP Reply} y tabla \texttt{arp -a} actualizada (Figura~\ref{fig:exp4}).
+    \item \textbf{Resultado observado:} Se confirmó \texttt{DEST MAC: FFFF.FFFF.FFFF} y \texttt{TARGET IP: 192.168.10.68} en el Request, respuesta unicast desde la MAC de \texttt{PC-CAJ-01} en el Reply y registro dinámico persistido en \texttt{arp -a}.
+    \item \textbf{Análisis e interpretación:} ARP constituye el enlace operativo entre Capa~3 y Capa~2. Gracias a VLAN~20, las difusiones ARP de Admisión y Caja quedan aisladas del Área Médica y de Diagnóstico, evitando tráfico parásito en los enlaces críticos.
+\end{itemize}
+
+\evidenciacaptura{exp4_01_arp_request_pdu.png}{Detalle PDU de ARP Request (broadcast FFFF.FFFF.FFFF, Type 0x0806, Opcode 0x0001) y actualización en arp -a.}{Experiencia 4: Resolución IPv4--MAC mediante ARP Request broadcast y ARP Reply unicast en VLAN~20. \label{fig:exp4}}
+
+% --- EXP 5 ---
+\subsection{Experiencia 5: Ejecución de Pruebas Mediante \texttt{ping} (Intra-VLAN e Inter-VLAN)}
+
+\begin{itemize}[leftmargin=*, itemsep=1.5pt]
+    \item \textbf{Objetivo:} Validar la conectividad extremo a extremo mediante mensajes ICMP y verificar el enrutamiento inter-VLAN a través de \texttt{R1-POLICLINICO} entre áreas clínicas y servidores del MDF.
+    \item \textbf{Escenario inicial:} Pruebas en \textit{Realtime} desde \texttt{PC-LAB-01} (\texttt{192.168.10.133/28}, VLAN~40) hacia \texttt{PC-LAB-02} (\texttt{.134}, VLAN~40), \texttt{PC-TRI-01} (\texttt{.10}, VLAN~10) y \texttt{SRV-HCE} (\texttt{.146}, VLAN~50), más prueba desde \texttt{PC-RX-01} (\texttt{.130}) hacia \texttt{SRV-PACS} (\texttt{.147}).
+    \item \textbf{Resultado esperado:} Respuestas ICMP \textit{Echo Reply} exitosas con \texttt{TTL=128} dentro de VLAN~40 y \texttt{TTL=127} en tráfico enrutado por \texttt{R1-POLICLINICO} (confirmando salto por \texttt{192.168.10.129} en \texttt{tracert}).
+    \item \textbf{Procedimiento:} Ejecución de \texttt{ping} y \texttt{tracert} desde \textit{Command Prompt} de \texttt{PC-LAB-01} y \texttt{PC-RX-01}.
+    \item \textbf{Evidencias obtenidas:} Salidas de consola de \texttt{ping} y \texttt{tracert} (Figura~\ref{fig:exp5}).
+    \item \textbf{Resultado observado:} En la prueba real validada desde \texttt{PC-LAB-01} hacia \texttt{192.168.10.10} (\texttt{PC-TRI-01}), tras el primer paquete consumido por ARP inicial, los paquetes subsiguientes respondieron con \texttt{bytes=32 time<1ms TTL=127}; los pings repetidos y hacia \texttt{SRV-HCE}/\texttt{SRV-PACS} completaron 4/4 (0\% pérdida) con \texttt{TTL=127}, frente a \texttt{TTL=128} en la misma VLAN~40.
+    \item \textbf{Análisis e interpretación:} El decremento del TTL ($128 \rightarrow 127$) y el salto por \texttt{192.168.10.129} demuestran la operación exacta de \textit{Router-on-a-Stick}, habilitando el flujo clínico entre Laboratorio, Triaje, Rayos~X y los servidores del MDF.
+\end{itemize}
+
+\evidenciacaptura{exp5_01_ping_lab_triaje_hce.png}{Consola de PC-LAB-01 mostrando ping a PC-TRI-01 (192.168.10.10, TTL=127), SRV-HCE y tracert por R1-POLICLINICO.}{Experiencia 5: Validación de conectividad ICMP intra-VLAN (\texttt{TTL=128}) e inter-VLAN (\texttt{TTL=127}) vía \texttt{R1-POLICLINICO}. \label{fig:exp5}}
+
+% --- EXP 6 ---
+\subsection{Experiencia 6: Análisis de una Trama Ethernet (Campos y Reencapsulamiento)}
+
+\begin{itemize}[leftmargin=*, itemsep=1.5pt]
+    \item \textbf{Objetivo:} Inspeccionar los campos de cabecera de una trama Ethernet~II y comprobar la reescritura de direcciones MAC salto a salto frente a la invariancia extremo a extremo de las direcciones IPv4.
+    \item \textbf{Escenario inicial:} Tráfico ICMP desde \texttt{PC-RX-01} (\texttt{192.168.10.130}, VLAN~40) hacia \texttt{SRV-PACS} (\texttt{192.168.10.147}, VLAN~50) atravesando \texttt{SW-CORE} y \texttt{R1-POLICLINICO}.
+    \item \textbf{Resultado esperado:} En \texttt{R1}, \textit{Inbound PDU Details} muestra \texttt{MAC Orig = PC-RX-01} y \texttt{MAC Dest = R1 Gi0/0} con \texttt{EtherType = 0x0800}; \textit{Outbound PDU Details} reescribe \texttt{MAC Orig = R1 Gi0/0} y \texttt{MAC Dest = SRV-PACS}, manteniendo intactas \texttt{IP Orig = 192.168.10.130} e \texttt{IP Dest = 192.168.10.147}.
+    \item \textbf{Procedimiento:} En modo \textit{Simulation} se envió un \textit{Simple PDU} de \texttt{PC-RX-01} a \texttt{SRV-PACS}, deteniendo la simulación al arribo del paquete en \texttt{R1-POLICLINICO} para inspeccionar \textit{Inbound} y \textit{Outbound PDU Details}.
+    \item \textbf{Evidencias obtenidas:} Capturas de los encabezados Ethernet~II + IPv4 + ICMP entrante y saliente en \texttt{R1} (Figura~\ref{fig:exp6}).
+    \item \textbf{Resultado observado:} Se verificaron todos los campos Ethernet~II (Preámbulo/SFD, MACs, \texttt{Type: 0x0800}, carga IPv4/ICMP y FCS simulado \texttt{0x00000000}) y la sustitución exacta de las direcciones MAC al cruzar el límite entre VLAN~40 y VLAN~50.
+    \item \textbf{Análisis e interpretación:} Confirma el principio arquitectónico clave de redes: el direccionamiento MAC tiene alcance de enlace local, mientras IPv4 mantiene identidad global extremo a extremo. El cálculo real del FCS (CRC-32) se complementó matemáticamente en la Sección~8.3 y empíricamente en la Sección~14.
+\end{itemize}
+
+\evidenciacaptura{exp6_01_trama_inbound_r1.png}{Pestañas Inbound/Outbound PDU Details en R1-POLICLINICO mostrando los campos Ethernet II, reescritura de MACs e invariancia de IPs.}{Experiencia 6: Inspección de trama Ethernet~II y reencapsulamiento de Capa~2 en \texttt{R1-POLICLINICO}. \label{fig:exp6}}
+
+% --- EXP 7 ---
+\subsection{Experiencia 7: Configuración Incorrecta de Dirección IP o Máscara de Red}
+
+\begin{itemize}[leftmargin=*, itemsep=1.5pt]
+    \item \textbf{Objetivo:} Inducir un error controlado de máscara VLSM, analizar el síntoma de falla parcial resultante y aplicar el procedimiento metódico de diagnóstico y corrección.
+    \item \textbf{Escenario inicial:} \texttt{PC-C06-01} (Consultorio~06, \texttt{SW-ACC-02 Fa0/1}, VLAN~10), cuya configuración correcta es \texttt{192.168.10.23 / 255.255.255.192} (\texttt{/26}) con gateway \texttt{192.168.10.1}. Se cambia deliberadamente su máscara a \texttt{255.255.255.240} (\texttt{/28}).
+    \item \textbf{Resultado esperado:} Bajo \texttt{/28}, \texttt{PC-C06-01} calcula pertenecer a \texttt{192.168.10.16/28} (rango \texttt{.17--.30}), dejando fuera a su gateway (\texttt{.1}) y a \texttt{PC-C01-01} (\texttt{.13}), por lo que fallan \texttt{ping 192.168.10.1} y \texttt{ping 192.168.10.146} (\texttt{SRV-HCE}), aunque paradójicamente sí responde \texttt{PC-C07-01} (\texttt{.25}, dentro de \texttt{.17--.30}). Al restaurar \texttt{255.255.255.192}, la conectividad total se recupera.
+    \item \textbf{Procedimiento:} Se introdujo la máscara \texttt{/28}, se ejecutó \texttt{ipconfig} y \texttt{ping} hacia \texttt{.1} y \texttt{.146} (evidenciando el fallo), se contrastó contra la Tabla~\ref{tab:vlsm}, se restauró \texttt{255.255.255.192} y se repitieron las pruebas.
+    \item \textbf{Evidencias obtenidas:} Capturas de diagnóstico de fallo y recuperación operativa (Figura~\ref{fig:exp7}).
+    \item \textbf{Resultado observado:} 100\% de pérdida hacia el gateway (\texttt{.1}) y \texttt{SRV-HCE} (\texttt{.146}) con máscara \texttt{/28}; 0\% de pérdida tras restituir \texttt{/26}.
+    \item \textbf{Análisis e interpretación:} Un error de máscara altera la operación $\text{IP} \land \text{Máscara}$ y produce fallos parciales engañosos (comunicación con vecinos cercanos pero aislamiento del gateway). La verificación sistemática con \texttt{ipconfig} frente a la tabla VLSM constituye la herramienta diagnóstica más rápida en operación hospitalaria.
+\end{itemize}
+
+\evidenciacaptura{exp7_01_error_mascara_fallo.png}{Diagnóstico con ipconfig y ping fallido (máscara /28) y recuperación total al restaurar 255.255.255.192 (/26) en PC-C06-01.}{Experiencia 7: Diagnóstico y corrección de error de máscara de subred VLSM en \texttt{PC-C06-01}. \label{fig:exp7}}
+
+\section{Análisis de Tráfico Real Mediante Wireshark}
+
+Como práctica complementaria en red real (entregable \texttt{captura\_trafico\_redes1\_u2.pcapng}), se capturó tráfico en vivo sobre la interfaz inalámbrica real \texttt{en0} del equipo consultor (\texttt{192.168.145.83}, MAC \texttt{2e:2f:54:50:25:f8}) ejecutando cuatro solicitudes ICMP (\texttt{ping -c 4 192.168.144.1}) hacia la puerta de enlace real (\texttt{192.168.144.1}, MAC \texttt{00:09:0f:09:00:0a}, OUI Fortinet) junto con resoluciones ARP de la subred local. Posteriormente se filtró y exportó un conjunto limpio de \textbf{12 paquetes} (\texttt{arp or icmp}) con RTT real observado de \textbf{4.87--11.16~ms} (promedio \textbf{7.26~ms}, 0\% pérdida) para inspección detallada (Tuli, 2023; Mabsali et~al., 2023).
+
+\begin{table}[H]
+\centering
+\caption{Evidencia forense de los seis elementos mínimos en \texttt{captura\_trafico\_redes1\_u2.pcapng}}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{} c >{\bfseries\raggedright\arraybackslash}p{3.4cm} X @{}}
+\toprule
+\textbf{\#} & \textbf{Elemento Inspeccionado} & \textbf{Valores Reales Observados e Interpretación Técnica} \\
+\midrule
+1 & MAC origen y destino & Panel \textit{Ethernet II} (trama \#1): \texttt{Src 2e:2f:54:50:25:f8} (estación macOS) $\rightarrow$ \texttt{Dst 00:09:0f:09:00:0a} (gateway local, OUI \texttt{00:09:0f} Fortinet). \\
+2 & Tipo de protocolo (\texttt{EtherType}) & Campo \texttt{Type} en \textit{Ethernet II}: \texttt{0x0806} en tramas \#3, \#4, \#9 y \#12 (\textbf{ARP}) y \texttt{0x0800} en tramas \#1--\#2, \#5--\#8 y \#10--\#11 (\textbf{IPv4}). \\
+3 & IP origen y destino & Panel \textit{IPv4} (trama \#1): versión~4, IHL~20~B, \texttt{Protocol: ICMP (1)}, \texttt{Src 192.168.145.83} (\texttt{TTL=64}) $\rightarrow$ \texttt{Dst 192.168.144.1} (respuesta \#2 con \texttt{TTL=255}). \\
+4 & Mensajes ARP & Trama \#3 (\texttt{Opcode 1}, \textit{Request}: \textit{Who has 192.168.145.83? Tell 192.168.144.20}), trama \#4 (\texttt{Opcode 2}, \textit{Reply} desde nuestra estación), trama \#9 (\textit{Reply} del gateway \texttt{192.168.144.1}) y trama \#12 (\textit{Request} hacia \texttt{192.168.146.44}). \\
+5 & Mensajes ICMP & Cuatro pares \textit{Echo (ping) request} (\texttt{Type: 8, Code: 0, id=0x1b58, seq=0..3}) y \textit{Echo (ping) reply} (\texttt{Type: 0, Code: 0}) en tramas \#1--\#2, \#5--\#6, \#7--\#8 y \#10--\#11 con RTT real de 4.53--10.82~ms. \\
+6 & Tráfico Broadcast y Unicast & Las solicitudes ARP (\#3 y \#12) presentan destino \texttt{Broadcast (ff:ff:ff:ff:ff:ff)} dirigido a todo el dominio L2, mientras que los \textit{ARP Reply} (\#4 y \#9) y todos los paquetes ICMP operan estrictamente en modo \textbf{unicast}. \\
+\bottomrule
+\end{tabularx}
+\label{tab:wireshark}
+\end{table}
+
+\textbf{Contrastación técnica Packet Tracer vs. Wireshark:} A diferencia del simulador, donde el visor PDU exhibe Preámbulo/SFD y un FCS fijo \texttt{0x00000000}, la tarjeta de red física en nuestra captura real con Wireshark valida y retira el Preámbulo/SFD y el FCS en hardware antes de entregar la trama Ethernet~II al sistema operativo; además, los tiempos RTT reales fluctuaron entre 4.53~ms y 10.82~ms por contienda inalámbrica CSMA/CA sobre \texttt{en0}, frente a tiempos deterministas (\texttt{<1ms}) en la simulación.
+
+\evidenciacaptura{ws_01_ethernet_arp_icmp.png}{Capturas de Wireshark (filtro arp or icmp) mostrando Ethernet II (MACs, EtherType 0x0806/0x0800, Broadcast/Unicast), ARP Request/Reply, IPv4 e ICMP Echo Request/Reply.}{Análisis de tráfico real en Wireshark (\texttt{captura\_trafico\_redes1\_u2.pcapng}): inspección de tramas Ethernet~II, ARP, IPv4 e ICMP. \label{fig:wireshark}}

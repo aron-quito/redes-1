@@ -1,0 +1,74 @@
+% ============================================================================
+% SECCIONES 15 A 17: RESULTADOS Y DISCUSIÓN, CONCLUSIONES Y REFERENCIAS APA 7
+% ============================================================================
+
+\section{Resultados y Discusión}
+
+\subsection{Síntesis de Resultados e Incidencias Resueltas}
+
+La implementación y auditoría de la red lógica del Policlínico ``Salud \& Vida'' alcanzó el \textbf{100\% de conformidad topológica y operativa}: los 56~nodos simulados (8~intermediarios + 48~finales) y los 51~enlaces cableados Full-Duplex quedaron validados sin errores de direccionamiento ni de puerta de enlace mediante auditoría automatizada en Packet Tracer~9.0.1. Durante el despliegue se identificaron y resolvieron tres incidencias reales de ingeniería:
+
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+    \item \textbf{Asociación inalámbrica cruzada por SSID por defecto:} Inicialmente, al permanecer los cuatro \texttt{AP-PT} con el identificador \texttt{Default}, los cuatro clientes inalámbricos (\texttt{MOB-PAC-01/02}, \texttt{TAB-MED-01} y \texttt{LAP-ADM-01}) se asociaron a \texttt{AP-03} (conectado a VLAN~10), impidiendo que clientes de VLAN~30 y VLAN~20 alcanzaran sus gateways. Al asignar SSIDs diferenciados (\texttt{Salud\_Pacientes}, \texttt{Salud\_Clinica}, \texttt{Salud\_Admin}) y canales no solapados (1, 6, 11, 1), cada terminal se enlazó a su punto de acceso y VLAN correspondientes.
+    \item \textbf{Duplicidad de etiquetas TIA-606 y poda de troncales:} La auditoría previa reveló códigos repetidos (\texttt{ADM-D1/D2}) entre Recepción y Administración, así como troncales en \texttt{SW-CORE} que anunciaban todas las VLANs hacia ambos switches de acceso. Se saneó la nomenclatura a \texttt{GER-*}/\texttt{DIR-*} y se aplicó poda estricta por trunk (\texttt{10,20,30,99} hacia \texttt{SW-ACC-01} y \texttt{10,20,99} hacia \texttt{SW-ACC-02}), bloqueando la propagación de difusiones de Rayos~X (VLAN~40) y Servidores (VLAN~50) hacia puertos de usuarios.
+    \item \textbf{Fallo parcial por error de máscara VLSM (Experiencia~7):} Se comprobó que asignar \texttt{/28} en lugar de \texttt{/26} a \texttt{PC-C06-01} (\texttt{.23}) aisló al consultorio de su puerta de enlace (\texttt{.1}) y de \texttt{SRV-HCE} (\texttt{.146}) aun manteniendo conectividad engañosa con \texttt{PC-C07-01} (\texttt{.25}), validando la eficacia del protocolo de diagnóstico basado en \texttt{ipconfig} y operación AND.
+\end{enumerate}
+
+\subsection{Discusión y Contrastación con la Literatura Científica}
+
+Los resultados experimentales corroboran y amplían los hallazgos reportados en las investigaciones recientes revisadas en la Sección~6:
+
+\begin{itemize}[leftmargin=*, itemsep=2.5pt]
+    \item \textbf{Eficiencia de VLSM y aislamiento de datos (Okoh et~al., 2024):} Al igual que Okoh et~al. (2024), quienes demostraron que la combinación de VLSM con segmentación TCP/IP minimiza el desperdicio de espacio IPv4 y protege activos empresariales, nuestro diseño utilizó exactamente 168~direcciones de \texttt{192.168.10.0/24} (65.6\%) reservando 88~direcciones contiguas para expansión y confinando los servidores clínicos (\texttt{SRV-HCE}, \texttt{SRV-PACS}, \texttt{SRV-NAS}) en una subred dedicada \texttt{/28} (VLAN~50).
+    \item \textbf{Reducción del dominio de difusión mediante VLANs (Alaiat, 2024; Alhidayah et~al., 2026):} En concordancia con Alaiat (2024), la Experiencia~3 y la Experiencia~4 demostraron empíricamente en Cisco Packet Tracer que la partición en 6~VLANs confina el \textit{Unknown Unicast Flooding} y las difusiones ARP exclusivamente a su subred, reduciendo el dominio de broadcast hasta en un 93.7\% en servidores y un 87.5\% en Rayos~X/Laboratorio. Asimismo, siguiendo el modelo \textit{Router-on-a-Stick} validado por Alhidayah et~al. (2026) para redes Wi-Fi institucionales, se logró separar completamente el tráfico inalámbrico de pacientes (\texttt{AP-01}, VLAN~30) de la red médica (\texttt{AP-02/03}, VLAN~10) y administrativa (\texttt{AP-04}, VLAN~20), dejando el camino preparado para incorporar listas de control de acceso (ACLs) en la siguiente fase.
+    \item \textbf{Diagnóstico profundo mediante Wireshark y vulnerabilidad de ARP (Tuli, 2023; Mabsali et~al., 2023; Galal et~al., 2022):} Como destacan Tuli (2023) y Mabsali et~al. (2023), la captura real en Wireshark aporta visibilidad real sobre campos Ethernet~II, tiempos RTT y estructura binaria de paquetes que un simulador abstrae (como el comportamiento de hardware sobre Preámbulo y FCS). Por último, observar en la Experiencia~4 y en Wireshark el funcionamiento sin autenticación de los mensajes ARP confirma lo advertido por Galal et~al. (2022): la naturaleza \textit{stateless} de ARP expone a las LAN Ethernet al envenenamiento de caché (\textit{ARP spoofing}), lo cual justifica priorizar mecanismos de mitigación en Capa~2 en entornos hospitalarios.
+\end{itemize}
+
+\section{Conclusiones y Recomendaciones}
+
+\subsection{Conclusiones}
+
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+    \item \textbf{Continuidad físico-lógica verificada:} Se mantuvo estricta coherencia con la infraestructura física de la Unidad~I (450~m$^2$, Rack~42U, 48~puertos de acceso activos y 8~reservas), integrando justificadamente el router \texttt{R1-POLICLINICO} en \texttt{U40} y mapeando los 9~enlaces blindados de \texttt{PP03} directamente a \texttt{SW-CORE}.
+    \item \textbf{Diseño lógico eficiente y libre de solapamientos:} El esquema VLSM sobre \texttt{192.168.10.0/24} en 6~VLANs cubre las necesidades operativas de los 48~dispositivos finales y 8~intermediarios (56~nodos), aprovechando el 65.6\% del bloque con 88~IPs libres y delimitando 51~dominios de colisión cableados Full-Duplex, 4~celdas WLAN CSMA/CA y 6~dominios de broadcast.
+    \item \textbf{Validación integral de Capas 2 y 3:} Las siete experiencias en Cisco Packet Tracer~9.0.1 demostraron empíricamente el aprendizaje dinámico de tablas MAC, la inundación confinada por VLAN, la resolución ARP broadcast/unicast, el enrutamiento inter-VLAN vía \textit{Router-on-a-Stick} (verificado con \texttt{TTL=127} y \texttt{time<1ms}), la reescritura de MACs salto a salto en tramas Ethernet~II y el diagnóstico de fallas de máscara VLSM.
+    \item \textbf{Complementariedad simulación--red real:} La práctica en Wireshark y el ejercicio matemático de división módulo~2 (CRC/FCS) cerraron la brecha del simulador, demostrando los seis elementos mínimos de inspección de tráfico real y la protección de integridad en entornos con EMI como Rayos~X.
+\end{enumerate}
+
+\subsection{Recomendaciones}
+
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+    \item \textbf{Aislamiento estricto de VLAN~30 (Pacientes) mediante ACLs:} Aplicar listas de control de acceso extendidas en \texttt{R1-POLICLINICO} (\texttt{Gi0/0.30}) para bloquear cualquier acceso desde la red pública \texttt{Salud\_Pacientes} hacia las subredes clínicas y de servidores (VLANs~10, 20, 40, 50 y 99), en línea con Alhidayah et~al. (2026).
+    \item \textbf{Seguridad de Capa~2 contra ataques ARP y accesos físicos:} Habilitar \textit{Port Security}, \textit{DHCP Snooping} y \textit{Dynamic ARP Inspection (DAI)} en los switches de acceso para mitigar envenenamiento ARP (Galal et~al., 2022) y migrar la gestión VLAN~99 a SSHv2.
+    \item \textbf{Calidad de Servicio (QoS) y redundancia:} Implementar marcado DSCP/802.1p para priorizar telefonía VoIP (latencia $<150$~ms) y estudios DICOM, así como evaluar switches multicapa L3 con enlaces físicos 10G SFP+ redundantes y transición progresiva a doble pila IPv4/IPv6.
+\end{itemize}
+
+\section{Referencias}
+
+\begin{apa7refs}
+    \item Alaiat, H. H. (2024). Utilizing Cisco Packet Tracer for VLAN-based network systems with an integrated chatbot and analyzing their impact on network performance. \textit{Derna Academy Journal for Applied Sciences}, \textit{1}(2), 106--115. \url{https://doi.org/10.71147/acyrtv44}
+
+    \item Alhidayah, A., Alyuson, C., Putra, S., \& Dristyan, F. (2026). Implementation of VLAN and Access Control Lists using Cisco Packet Tracer simulation to enhance campus Wi-Fi network security. \textit{Fusion: Journal of Research in Engineering, Technology and Applied Sciences}, \textit{3}(1), 43--52. \url{https://doi.org/10.66341/fusion.v3i1.358}
+
+    \item Galal, A. A., Ghalwash, A. Z., \& Nasr, M. (2022). A new approach for detecting and mitigating Address Resolution Protocol (ARP) poisoning. \textit{International Journal of Advanced Computer Science and Applications (IJACSA)}, \textit{13}(6), 377--383. \url{https://doi.org/10.14569/IJACSA.2022.0130647}
+
+    \item Institute of Electrical and Electronics Engineers. (2022a). \textit{IEEE Std 802.1Q-2022: IEEE standard for local and metropolitan area networks---Bridges and bridged networks}. IEEE.
+
+    \item Institute of Electrical and Electronics Engineers. (2022b). \textit{IEEE Std 802.3-2022: IEEE standard for Ethernet}. IEEE.
+
+    \item Kurose, J. F., \& Ross, K. W. (2021). \textit{Computer networking: A top-down approach} (8.ª ed.). Pearson Education.
+
+    \item Mabsali, N. A. L., Jassim, H., \& Mani, J. (2023). Effectiveness of Wireshark tool for detecting attacks and vulnerabilities in network traffic. En \textit{Proceedings of the 1st International Conference on Innovation in Information Technology and Business (ICIITB 2022)} (Advances in Computer Science Research, pp. 114--135). Atlantis Press. \url{https://doi.org/10.2991/978-94-6463-110-4_10}
+
+    \item Okoh, C., Theophilus, W. N., Dawkins, P., \& Paheerathan, S. (2024). Enhancing data security through VLSM subnetting and TCP/IP model in an ENT. \textit{Applied Sciences}, \textit{14}(23), 10968. \url{https://doi.org/10.3390/app142310968}
+
+    \item Plummer, D. C. (1982). \textit{An Ethernet Address Resolution Protocol} (RFC 826). Internet Engineering Task Force. \url{https://doi.org/10.17487/RFC0826}
+
+    \item Postel, J. (1981). \textit{Internet Control Message Protocol} (RFC 792). Internet Engineering Task Force. \url{https://doi.org/10.17487/RFC0792}
+
+    \item Rekhter, Y., Moskowitz, B., Karrenberg, D., de Groot, G. J., \& Lear, E. (1996). \textit{Address allocation for private internets} (RFC 1918). Internet Engineering Task Force. \url{https://doi.org/10.17487/RFC1918}
+
+    \item Tanenbaum, A. S., Feamster, N., \& Wetherall, D. (2021). \textit{Computer networks} (6.ª ed.). Pearson Education.
+
+    \item Tuli, R. (2023). Analyzing network performance parameters using Wireshark. \textit{International Journal of Network Security \& Its Applications (IJNSA)}, \textit{15}(1), 1--13. \url{https://doi.org/10.5121/ijnsa.2023.15101}
+\end{apa7refs}

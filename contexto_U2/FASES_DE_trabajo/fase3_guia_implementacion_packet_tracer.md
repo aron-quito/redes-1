@@ -10,8 +10,8 @@
 ## 0. Resumen Rápido (Si estás entrando en frío al proyecto)
 
 Vamos a simular en **Cisco Packet Tracer** la red completa del Policlínico *"Salud & Vida"*:
-* **4 equipos intermediarios** en el cuarto de telecomunicaciones (MDF): **1 Router (`R1-POLICLINICO`)** y **3 Switches (`SW-CORE`, `SW-ACC-01`, `SW-ACC-02`)**.
-* **48 dispositivos finales activos cableados** (PCs médicas/administrativas, impresoras, teléfonos VoIP, 3 servidores críticos y 4 Access Points Wi-Fi) + **4 dispositivos inalámbricos de prueba** conectados a los APs.
+* **8 dispositivos intermediarios:** **4 en el cuarto MDF** (1 Router `R1-POLICLINICO` + 3 Switches `SW-CORE`, `SW-ACC-01`, `SW-ACC-02`) + **4 Access Points inalámbricos** (`AP-01` a `AP-04`).
+* **48 dispositivos finales activos:** **44 cableados** (37 `PC-PT` entre PCs médicas/administrativas, estaciones DICOM, analizador, Smart TV y 12 teléfonos VoIP; 4 `Printer-PT`; 3 `Server-PT`) + **4 inalámbricos representativos** (`MOB-PAC-01`, `MOB-PAC-02`, `TAB-MED-01`, `LAP-ADM-01`). En los switches se ocupan exactamente **48 puertos de acceso activos** (44 finales cableados + 4 uplinks a APs = coherencia 100% con U1).
 * **Red dividida en 6 VLANs / subredes IPv4 (VLSM)** dentro del bloque `192.168.10.0/24`, usando **IP estática** en todos los equipos. El router `R1-POLICLINICO` conecta todas las áreas entre sí (*Router-on-a-Stick*) para que, por ejemplo, Laboratorio pueda comunicarse con Triaje y todos accedan a los servidores HCE/PACS.
 
 ### Referencias Visuales de Cómo Debe Quedar en Cisco Packet Tracer
@@ -73,7 +73,7 @@ Ve a **Connections** (icono del rayo naranja abajo a la izquierda) y realiza **p
 
 ---
 
-## Paso 4 — Conectar los 48 Dispositivos Finales (Cable Cobre Directo)
+## Paso 4 — Conectar los 48 Enlaces de Acceso (44 Finales Cableados + 4 APs — Cable Cobre Directo)
 
 Para **todos** los dispositivos finales (PCs, Servers, Printers y Access Points) usa siempre **Copper Straight-Through** (línea negra continua), conectando el puerto `FastEthernet0` (o `Port 0` en los `AP-PT`) del equipo final al puerto exacto del switch indicado abajo.
 
@@ -153,7 +153,9 @@ Haz clic en cada equipo, abre la pestaña **`CLI`**:
 enable
 configure terminal
 hostname R1-POLICLINICO
+no ip domain-lookup
 interface GigabitEthernet0/0
+ description TRUNK_8021Q_A_SW-CORE_GI0/1
  no shutdown
  exit
 interface GigabitEthernet0/0.10
@@ -195,6 +197,7 @@ write memory
 enable
 configure terminal
 hostname SW-CORE
+no ip domain-lookup
 vlan 10
  name AREA_MEDICA
 vlan 20
@@ -213,13 +216,20 @@ interface vlan 99
  no shutdown
 exit
 ip default-gateway 192.168.10.161
-interface range GigabitEthernet0/1 - 2
+interface GigabitEthernet0/1
+ description TRUNK_A_R1-POLICLINICO_GI0/0
  switchport mode trunk
  switchport trunk allowed vlan 10,20,30,40,50,99
 exit
-interface FastEthernet0/24
+interface GigabitEthernet0/2
+ description TRUNK_A_SW-ACC-01_GI0/1
  switchport mode trunk
- switchport trunk allowed vlan 10,20,30,40,50,99
+ switchport trunk allowed vlan 10,20,30,99
+exit
+interface FastEthernet0/24
+ description TRUNK_A_SW-ACC-02_GI0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20,99
 exit
 interface range FastEthernet0/1 - 6
  switchport mode access
@@ -231,6 +241,10 @@ interface range FastEthernet0/7 - 9
  switchport access vlan 50
  spanning-tree portfast
 exit
+interface range FastEthernet0/10 - 23
+ description PUERTO_LIBRE_PP03
+ shutdown
+exit
 end
 write memory
 ```
@@ -240,6 +254,7 @@ write memory
 enable
 configure terminal
 hostname SW-ACC-01
+no ip domain-lookup
 vlan 10
  name AREA_MEDICA
 vlan 20
@@ -255,8 +270,12 @@ interface vlan 99
 exit
 ip default-gateway 192.168.10.161
 interface GigabitEthernet0/1
+ description TRUNK_A_SW-CORE_GI0/2
  switchport mode trunk
  switchport trunk allowed vlan 10,20,30,99
+exit
+interface GigabitEthernet0/2
+ shutdown
 exit
 interface range FastEthernet0/1 - 7
  switchport mode access
@@ -292,6 +311,7 @@ write memory
 enable
 configure terminal
 hostname SW-ACC-02
+no ip domain-lookup
 vlan 10
  name AREA_MEDICA
 vlan 20
@@ -305,8 +325,12 @@ interface vlan 99
 exit
 ip default-gateway 192.168.10.161
 interface GigabitEthernet0/1
+ description TRUNK_A_SW-CORE_FA0/24
  switchport mode trunk
  switchport trunk allowed vlan 10,20,99
+exit
+interface GigabitEthernet0/2
+ shutdown
 exit
 interface range FastEthernet0/1 - 6
  switchport mode access
@@ -323,6 +347,10 @@ interface range FastEthernet0/14 - 15
  switchport access vlan 10
  spanning-tree portfast
 exit
+interface range FastEthernet0/16 - 24
+ description RESERVA_FISICA_PP02_U1
+ shutdown
+exit
 end
 write memory
 ```
@@ -333,13 +361,13 @@ write memory
 
 ## Paso 6 — Configurar los 4 Access Points y Clientes Inalámbricos
 
-### 6.1. En cada `AP-PT` (pestaña `Config → Port 1`)
-| Access Point | SSID exacto | Autenticación (opcional) |
-|:---|:---|:---|
-| **`AP-01`** (Sala de Espera) | `Salud_Pacientes` | Disabled *(red abierta de cortesía)* |
-| **`AP-02`** (Pasillo Oeste) | `Salud_Clinica` | WPA2-PSK: `SaludVida2026` *(o Disabled para simplificar)* |
-| **`AP-03`** (Pasillo Este) | `Salud_Clinica` | WPA2-PSK: `SaludVida2026` *(o Disabled para simplificar)* |
-| **`AP-04`** (Administración) | `Salud_Admin` | WPA2-PSK: `SaludAdmin2026` *(o Disabled para simplificar)* |
+### 6.1. En cada `AP-PT` (pestaña `Config → Port 1`) — Canales no solapados (1, 6, 11)
+| Access Point | SSID exacto | Canal (2.4 GHz en `AP-PT`) | Autenticación (opcional) |
+|:---|:---|:---:|:---|
+| **`AP-01`** (Sala de Espera) | `Salud_Pacientes` | **1** | Disabled *(red abierta de cortesía)* |
+| **`AP-02`** (Pasillo Oeste) | `Salud_Clinica` | **6** | WPA2-PSK: `SaludVida2026` *(o Disabled para simplificar)* |
+| **`AP-03`** (Pasillo Este) | `Salud_Clinica` | **11** | WPA2-PSK: `SaludVida2026` *(o Disabled para simplificar)* |
+| **`AP-04`** (Administración) | `Salud_Admin` | **1** | WPA2-PSK: `SaludAdmin2026` *(o Disabled para simplificar)* |
 
 ### 6.2. Asociar los 4 clientes inalámbricos de prueba
 En cada dispositivo inalámbrico, abre **`Config → Wireless0`**, escribe el SSID correspondiente (y la clave si la pusiste), selecciona **`Static`** y asigna su IP:

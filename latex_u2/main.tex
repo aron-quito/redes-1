@@ -1,0 +1,156 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+
+% Tipografia institucional (misma linea grafica que Unidad I)
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{parskip}
+\setlength{\parskip}{6pt}
+\usepackage{setspace}
+\setstretch{1.08}
+\usepackage[left=2.5cm,right=2.5cm,top=2.3cm,bottom=2.3cm]{geometry}
+
+% Colores y graficos
+\usepackage{xcolor}
+\definecolor{orcidlogocol}{HTML}{A6CE39}
+\definecolor{mdpiBlue}{HTML}{1E5B94}
+\definecolor{softBg}{HTML}{F4F8FC}
+\definecolor{borderGray}{HTML}{CBD5E1}
+\definecolor{warnAmber}{HTML}{B45309}
+\usepackage{graphicx}
+\graphicspath{{./images/}{../contexto_U2/evidencias/}{../contexto_U2/entregables/}}
+
+% Tablas y codigo
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{amsmath, amssymb}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{url}
+\def\UrlBreaks{\do\/\do-\do_\do.}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    citecolor=mdpiBlue,
+    linkcolor=black,
+    urlcolor=mdpiBlue
+}
+
+% Formato de titulos (Secciones 2 a 18 alineadas exactamente a la rubrica U2)
+\titleformat{\section}
+  {\normalfont\fontsize{13}{15}\bfseries\color{mdpiBlue}\filright}
+  {\thesection.}{0.7em}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+
+\titleformat{\subsection}
+  {\normalfont\fontsize{11.5}{13.5}\bfseries\filright}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\fontsize{10.5}{12.5}\bfseries\filright}
+  {\thesubsubsection}{0.5em}{}
+\titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
+
+% Encabezados y pies
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{gray}Redes I (Unidad II) --- Policlínico ``Salud \& Vida'' S.A.C.}
+\fancyhead[R]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+% Captions APA 7
+\captionsetup{labelsep=newline, justification=raggedright, singlelinecheck=false, font={small,bf}}
+\captionsetup[figure]{font={small}, justification=centering, labelsep=period, skip=6pt}
+
+% Estilo de listados CLI Cisco IOS
+\lstset{
+    basicstyle=\ttfamily\scriptsize,
+    backgroundcolor=\color{softBg},
+    frame=single,
+    rulecolor=\color{borderGray},
+    breaklines=true,
+    columns=fullflexible,
+    xleftmargin=4pt,
+    xrightmargin=4pt,
+    aboveskip=6pt,
+    belowskip=6pt
+}
+
+% Comandos para portada (consistentes con U1)
+\newcommand{\autorconorcid}[3]{%
+  \textbf{#1}, #2\quad%
+  \href{https://orcid.org/#3}{\colorbox{orcidlogocol}{\textcolor{white}{\tiny\bfseries iD}}\ \textcolor{orcidlogocol}{\underline{#3}}}%
+}
+\newcommand{\autorsinorcid}[2]{%
+  \textbf{#1}, #2%
+}
+
+% Macro inteligente para evidencias: si existe el PNG en contexto_U2/evidencias/, lo incrusta;
+% si aun no se tomo la captura, dibuja un recuadro limpio listo para compilar sin errores.
+\newcommand{\evidenciacaptura}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{../contexto_U2/evidencias/#1}{%
+      \includegraphics[width=0.88\textwidth, height=0.34\textheight, keepaspectratio]{../contexto_U2/evidencias/#1}%
+    }{%
+      \begin{tcolorbox}[colback=softBg, colframe=mdpiBlue!60, arc=3pt, boxrule=0.8pt, width=0.92\textwidth]
+        \centering\small
+        \textbf{[Espacio reservado para captura real: \texttt{contexto\_U2/evidencias/\detokenize{#1}}]}\par\vspace{3pt}
+        \footnotesize\color{black!70}#2
+      \end{tcolorbox}%
+    }%
+    \caption{#3}
+  \end{figure}
+}
+
+% Sangria francesa APA 7 para Referencias
+\newenvironment{apa7refs}{%
+  \begin{list}{}{%
+    \setlength{\leftmargin}{1.27cm}%
+    \setlength{\itemindent}{-1.27cm}%
+    \setlength{\itemsep}{5pt}%
+    \setlength{\parsep}{0pt}%
+  }%
+}{\end{list}}
+
+\emergencystretch=3em
+\hbadness=10000
+\hfuzz=30pt
+
+\begin{document}
+
+% 1. PORTADA (no cuenta en las 15-20 paginas)
+\input{portada}
+
+\newpage
+\pagenumbering{roman}
+\setcounter{page}{1}
+\tableofcontents
+
+\newpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+% Comenzamos en seccion 2 para coincidir 1:1 con la numeracion 1..18 de la rubrica oficial
+\setcounter{section}{1}
+
+\input{capitulos/sec02_06_contexto_y_fundamentos}
+\input{capitulos/sec07_11_diseno_l2_l3_vlsm}
+\input{capitulos/sec12_14_implementacion_experiencias_wireshark}
+\input{capitulos/sec15_17_resultados_conclusiones_refs}
+
+\newpage
+\input{capitulos/sec18_anexos}
+
+\end{document}
